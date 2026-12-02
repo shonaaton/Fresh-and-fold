@@ -124,6 +124,7 @@ model Order {
 
   @@index([status])
   @@index([receivedAt])
+  @@index([customerId])
 }
 
 model OrderItem {
@@ -136,6 +137,8 @@ model OrderItem {
   quantity    Float
   unitPrice   Float
   amount      Float
+
+  @@index([orderId])
 }
 
 /// method: CASH | UPI | CARD | BANK
@@ -149,6 +152,7 @@ model Payment {
   paidAt    DateTime @default(now())
 
   @@index([paidAt])
+  @@index([orderId])
 }
 
 model InventoryItem {
@@ -170,6 +174,8 @@ model InventoryMovement {
   change    Float // + stock in, - used / wasted
   reason    String
   createdAt DateTime      @default(now())
+
+  @@index([itemId])
 }
 
 model Expense {

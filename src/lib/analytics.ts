@@ -82,7 +82,12 @@ export async function topCustomers(start: Date, end: Date, take = 8) {
   return rows.map((r) => ({ id: r.customerId, name: customers.find((c) => c.id === r.customerId)?.name ?? "—", total: r._sum.total ?? 0, orders: r._count }));
 }
 
+/** Total unpaid balance across non-cancelled orders, summed in the database (not by loading every order). */
 export async function receivables() {
-  const open = await prisma.order.findMany({ where: { status: { not: "CANCELLED" } }, select: { total: true, payments: { select: { amount: true } } } });
-  return open.reduce((a, o) => a + Math.max(0, o.total - o.payments.reduce((x, p) => x + p.amount, 0)), 0);
+  const [row] = await prisma.$queryRaw<{ due: number | null }[]>`
+    SELECT SUM(GREATEST(o."total" - COALESCE(p."paid", 0), 0))::float8 AS due
+    FROM "Order" o
+    LEFT JOIN (SELECT "orderId", SUM("amount") AS paid FROM "Payment" GROUP BY "orderId") p ON p."orderId" = o."id"
+    WHERE o."status" <> 'CANCELLED'`;
+  return row?.due ?? 0;
 }

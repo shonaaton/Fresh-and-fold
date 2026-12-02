@@ -6,8 +6,8 @@ import { logout } from "../login/actions";
 export const dynamic = "force-dynamic";
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
-  const settings = await getSettings();
+  // Independent lookups: run them together instead of one after the other.
+  const [user, settings] = await Promise.all([requireUser(), getSettings()]);
   return (
     <div className="min-h-screen">
       <Sidebar businessName={settings.businessName} isAdmin={user.role === "ADMIN"} userName={user.name} logout={logout} />

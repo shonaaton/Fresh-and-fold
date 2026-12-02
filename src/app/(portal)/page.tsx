@@ -10,9 +10,8 @@ import { PageHeader, Stat, StatusBadge } from "@/components/ui";
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const { denied } = await searchParams;
-  const user = await requireUser();
+  const [user, { currency }] = await Promise.all([requireUser(), getSettings()]);
   const isAdmin = user.role === "ADMIN";
-  const { currency } = await getSettings();
 
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
