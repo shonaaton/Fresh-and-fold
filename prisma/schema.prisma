@@ -1,0 +1,166 @@
+// Fresh & Fold Laundry — business database
+// Hosted on Postgres (Neon). Status-like fields are plain strings (see src/lib/constants.ts).
+
+generator client {
+  provider      = "prisma-client-js"
+  // "native" for local/build machine, "rhel-openssl-3.0.x" for Netlify's serverless functions
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled connection (used by the app)
+  directUrl = env("DIRECT_URL")   // direct connection (used by prisma db push)
+}
+
+/// Portal login accounts. role: ADMIN (everything) | STAFF (front-desk: orders, customers, inventory)
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("STAFF")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+}
+
+/// Single-row business settings (id is always 1)
+model Setting {
+  id           Int     @id @default(1)
+  businessName String  @default("Fresh & Fold Laundry")
+  currency     String  @default("₹")
+  phone        String  @default("")
+  email        String  @default("")
+  address      String  @default("")
+  taxRate      Float   @default(0) // percent applied to order subtotal after discount
+  receiptNote  String  @default("Thank you for choosing Fresh & Fold!")
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String   @unique
+  email     String?
+  address   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  orders    Order[]
+}
+
+/// Price list
+model Service {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  unit       String      @default("piece") // piece | kg | pair | set
+  price      Float
+  active     Boolean     @default(true)
+  orderItems OrderItem[]
+}
+
+/// status: RECEIVED | PROCESSING | READY | DELIVERED | CANCELLED
+model Order {
+  id          String      @id @default(cuid())
+  number      Int         @unique
+  customerId  String
+  customer    Customer    @relation(fields: [customerId], references: [id])
+  status      String      @default("RECEIVED")
+  express     Boolean     @default(false)
+  receivedAt  DateTime    @default(now())
+  dueAt       DateTime?
+  deliveredAt DateTime?
+  subtotal    Float
+  discount    Float       @default(0)
+  tax         Float       @default(0)
+  total       Float
+  notes       String?
+  createdById String?
+  items       OrderItem[]
+  payments    Payment[]
+
+  @@index([status])
+  @@index([receivedAt])
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  serviceId   String?
+  service     Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  description String
+  quantity    Float
+  unitPrice   Float
+  amount      Float
+}
+
+/// method: CASH | UPI | CARD | BANK
+model Payment {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount    Float
+  method    String   @default("CASH")
+  reference String?
+  paidAt    DateTime @default(now())
+
+  @@index([paidAt])
+}
+
+model InventoryItem {
+  id           String              @id @default(cuid())
+  name         String              @unique
+  category     String              @default("Supplies")
+  unit         String              @default("pcs")
+  quantity     Float               @default(0)
+  reorderLevel Float               @default(0)
+  unitCost     Float               @default(0)
+  movements    InventoryMovement[]
+  updatedAt    DateTime            @updatedAt
+}
+
+model InventoryMovement {
+  id        String        @id @default(cuid())
+  itemId    String
+  item      InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  change    Float // + stock in, - used / wasted
+  reason    String
+  createdAt DateTime      @default(now())
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  date        DateTime @default(now())
+  category    String
+  description String
+  amount      Float
+  method      String   @default("CASH")
+
+  @@index([date])
+}
+
+model Staff {
+  id        String          @id @default(cuid())
+  name      String
+  phone     String?
+  position  String
+  salary    Float // monthly base salary
+  joinedAt  DateTime        @default(now())
+  active    Boolean         @default(true)
+  payrolls  PayrollRecord[]
+}
+
+/// period: "YYYY-MM". status: PENDING | PAID
+model PayrollRecord {
+  id         String    @id @default(cuid())
+  staffId    String
+  staff      Staff     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  period     String
+  baseSalary Float
+  bonus      Float     @default(0)
+  deductions Float     @default(0)
+  netPay     Float
+  status     String    @default("PENDING")
+  paidAt     DateTime?
+
+  @@unique([staffId, period])
+}
