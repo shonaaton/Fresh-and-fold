@@ -5,6 +5,14 @@ import { fmtDateTime, money, orderCode } from "@/lib/format";
 import { Empty, PageHeader } from "@/components/ui";
 import PrintButton from "./PrintButton";
 
+/** What's in the bag, e.g. "3 pcs · 1.6 kg" (pieces and weights are counted separately). */
+function loadSummary(items: { quantity: number; service: { unit: string } | null }[]) {
+  const kg = items.filter((i) => i.service?.unit === "kg").reduce((a, i) => a + i.quantity, 0);
+  const pcs = items.filter((i) => i.service?.unit !== "kg").reduce((a, i) => a + i.quantity, 0);
+  const r = (n: number) => Math.round(n * 100) / 100;
+  return [pcs ? `${r(pcs)} pcs` : "", kg ? `${r(kg)} kg` : ""].filter(Boolean).join(" · ") || "—";
+}
+
 /** Today's route list for the delivery person: home pickups due today (or overdue) and orders out for delivery. */
 export default async function RunsPage() {
   const { currency, businessName, phone } = await getSettings();
@@ -12,7 +20,7 @@ export default async function RunsPage() {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const tomorrow = new Date(today.getTime() + 86400000);
 
-  const include = { customer: { select: { name: true, phone: true, address: true } }, payments: { select: { amount: true } }, items: { select: { quantity: true } } } as const;
+  const include = { customer: { select: { name: true, phone: true, address: true } }, payments: { select: { amount: true } }, items: { select: { quantity: true, service: { select: { unit: true } } } } } as const;
   const [pickups, deliveries, later] = await Promise.all([
     prisma.order.findMany({
       where: { status: "PICKUP_SCHEDULED", OR: [{ pickupAt: null }, { pickupAt: { lt: tomorrow } }] },
@@ -29,7 +37,7 @@ export default async function RunsPage() {
   ].map(({ o, kind }) => ({
     o, kind,
     due: Math.max(0, o.total - o.payments.reduce((a, p) => a + p.amount, 0)),
-    pieces: o.items.reduce((a, i) => a + i.quantity, 0),
+    load: loadSummary(o.items),
     address: o.address || o.customer.address || "",
   }));
   const toCollect = stops.reduce((a, s) => a + (s.kind === "Delivery" ? s.due : 0), 0);
@@ -49,7 +57,7 @@ export default async function RunsPage() {
           <table className="table table-stack print:text-[12px]">
             <thead><tr><th>#</th><th>Stop</th><th>Customer</th><th>Address</th><th className="text-right">Collect</th><th>Notes</th><th className="w-14">Done</th></tr></thead>
             <tbody>
-              {stops.map(({ o, kind, due, pieces, address }, i) => {
+              {stops.map(({ o, kind, due, load, address }, i) => {
                 const overdue = kind === "Pickup" && o.pickupAt && o.pickupAt < today;
                 return (
                   <tr key={o.id} className="break-inside-avoid">
@@ -59,7 +67,7 @@ export default async function RunsPage() {
                       <div><Link href={`/orders/${o.id}`} className="font-medium text-brand-700 hover:underline">{orderCode(o.number)}</Link>{o.express && <b> · EXPRESS</b>}</div>
                       {kind === "Pickup"
                         ? <div className={`text-xs ${overdue ? "font-medium text-rose-700" : "text-slate-500"}`}>{o.pickupAt ? fmtDateTime(o.pickupAt) : "Time not set"}{overdue && " · overdue"}</div>
-                        : <div className="text-xs text-slate-500">{pieces} item{pieces === 1 ? "" : "s"}</div>}
+                        : <div className="text-xs text-slate-500">{load}</div>}
                     </td>
                     <td data-label="Customer"><div className="font-medium">{o.customer.name}</div><a href={`tel:${o.customer.phone}`} className="text-sm text-brand-700 hover:underline print:text-black">{o.customer.phone}</a></td>
                     <td data-label="Address" className="max-w-64 whitespace-normal">{address || <span className="text-rose-700">No address</span>}</td>

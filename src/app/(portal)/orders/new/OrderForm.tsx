@@ -194,7 +194,7 @@ export default function OrderForm({ initialCustomer, recent, services, currency,
               {lines.map((l) => (
                 <div key={l.key} className="grid grid-cols-[64px_minmax(0,1fr)_auto_28px] items-center gap-2 rounded-lg border border-slate-200 p-2 sm:grid-cols-[minmax(0,1fr)_64px_84px_76px_20px] sm:rounded-none sm:border-0 sm:p-0">
                   <input value={l.description} onChange={(e) => update(l.key, { description: e.target.value })} className="input col-span-4 sm:col-span-1" placeholder="Item description" required />
-                  <input value={l.quantity} onChange={(e) => update(l.key, { quantity: e.target.value })} type="number" min="0.01" step="0.01" className="input" />
+                  <input value={l.quantity} onChange={(e) => update(l.key, { quantity: e.target.value })} type="number" inputMode="decimal" min="0.001" step="any" className="input" />
                   <input value={l.unitPrice} onChange={(e) => update(l.key, { unitPrice: e.target.value })} type="number" min="0" step="0.01" className="input" />
                   <span className="min-w-16 text-right text-sm font-medium">{money(lineTotal(l), currency)}</span>
                   <button type="button" onClick={() => setLines(lines.filter((x) => x.key !== l.key))} className="h-8 text-xl text-slate-400 hover:text-rose-600" aria-label="Remove">×</button>

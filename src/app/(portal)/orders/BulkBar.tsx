@@ -44,7 +44,9 @@ export default function BulkBar() {
         <button name="status" value="READY" disabled={pending || count === 0} className="btn-primary btn-sm disabled:opacity-50">Mark Ready</button>
       </div>
       {pending && <p className="w-full text-sm text-slate-500">Saving…</p>}
-      {!pending && state.message && <p className="w-full text-sm text-emerald-700">✓ {state.message}</p>}
+      {!pending && state.message && (state.message.startsWith("0 ")
+        ? <p className="w-full text-sm text-amber-700">{state.message}</p>
+        : <p className="w-full text-sm text-emerald-700">✓ {state.message}</p>)}
       {!pending && state.error && <p className="w-full text-sm text-rose-700">{state.error}</p>}
     </form>
   );

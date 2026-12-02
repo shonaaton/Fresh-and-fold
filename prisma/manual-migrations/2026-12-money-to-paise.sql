@@ -15,7 +15,8 @@
 
 
 -- ── PART A · Before: read-only report ────────────────────────────────────────
--- not_whole_paise: values with more than 2 decimals (existing float drift; they'll be rounded).
+-- not_whole_paise: values with real extra decimals (e.g. 12.345); they will be rounded to the nearest paisa.
+--   Tiny float noise such as 0.30000000000000004 is not counted here and converts cleanly (tested: -> 30 paise).
 -- max_abs: must stay below 21,474,836.47 (the largest amount an Int column holds, in rupees).
 SELECT col, rows, not_whole_paise, max_abs, sum_rupees FROM (
   SELECT 'Service.price' AS col, COUNT(*) AS rows, COUNT(*) FILTER (WHERE ROUND("price"::numeric, 2) <> "price"::numeric) AS not_whole_paise, MAX(ABS("price")) AS max_abs, SUM("price"::numeric) AS sum_rupees FROM "Service"
