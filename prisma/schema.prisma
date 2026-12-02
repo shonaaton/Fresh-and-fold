@@ -45,6 +45,35 @@ model Customer {
   notes     String?
   createdAt DateTime @default(now())
   orders    Order[]
+
+  /// Code this customer shares with friends (e.g. "RAHU7K2P")
+  referralCode    String?          @unique
+  /// Who referred this customer (set when their first order uses a referral code)
+  referredById    String?
+  referredBy      Customer?        @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals       Customer[]       @relation("Referrals")
+  /// Rewards this customer earned by referring others
+  referralRewards ReferralReward[] @relation("RewardOwner")
+}
+
+/// A discount a customer earned because someone used their referral code.
+/// status: AVAILABLE | USED
+model ReferralReward {
+  id                 String    @id @default(cuid())
+  customerId         String
+  customer           Customer  @relation("RewardOwner", fields: [customerId], references: [id], onDelete: Cascade)
+  percent            Float
+  status             String    @default("AVAILABLE")
+  /// The new customer's order that used the referral code and earned this reward
+  sourceOrderId      String    @unique
+  sourceOrder        Order     @relation("RewardSource", fields: [sourceOrderId], references: [id], onDelete: Cascade)
+  /// The referrer's order this reward was spent on
+  usedOrderId        String?   @unique
+  usedOrder          Order?    @relation("RewardUsed", fields: [usedOrderId], references: [id], onDelete: SetNull)
+  usedAt             DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([customerId, status])
 }
 
 /// Price list
@@ -76,6 +105,13 @@ model Order {
   createdById String?
   items       OrderItem[]
   payments    Payment[]
+
+  /// Part of `discount` that came from a referral (new-customer code or a referrer's reward)
+  referralDiscount Float           @default(0)
+  /// Referral code the new customer gave on this order
+  referralCode     String?
+  rewardEarned     ReferralReward? @relation("RewardSource")
+  rewardUsed       ReferralReward? @relation("RewardUsed")
 
   @@index([status])
   @@index([receivedAt])

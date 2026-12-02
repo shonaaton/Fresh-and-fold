@@ -15,7 +15,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const { id } = await params;
   const { created } = await searchParams;
   const [order, { currency }, user] = await Promise.all([
-    prisma.order.findUnique({ where: { id }, include: { customer: true, items: true, payments: { orderBy: { paidAt: "asc" } } } }),
+    prisma.order.findUnique({ where: { id }, include: { customer: true, items: true, payments: { orderBy: { paidAt: "asc" } }, rewardEarned: { include: { customer: { select: { id: true, name: true } } } }, rewardUsed: true } }),
     getSettings(),
     getUser(),
   ]);
@@ -83,7 +83,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               </tbody>
               <tfoot className="text-sm">
                 <tr><td colSpan={3} className="px-3 py-1.5 text-right text-slate-500">Subtotal</td><td className="px-3 py-1.5 text-right">{money(order.subtotal, currency)}</td></tr>
-                {order.discount > 0 && <tr><td colSpan={3} className="px-3 py-1.5 text-right text-slate-500">Discount</td><td className="px-3 py-1.5 text-right">−{money(order.discount, currency)}</td></tr>}
+                {order.referralDiscount > 0 && <tr><td colSpan={3} className="px-3 py-1.5 text-right text-emerald-700">Referral discount{order.referralCode ? ` (code ${order.referralCode})` : ""}</td><td className="px-3 py-1.5 text-right text-emerald-700">−{money(order.referralDiscount, currency)}</td></tr>}
+                {order.discount - order.referralDiscount > 0.009 && <tr><td colSpan={3} className="px-3 py-1.5 text-right text-slate-500">Discount</td><td className="px-3 py-1.5 text-right">−{money(order.discount - order.referralDiscount, currency)}</td></tr>}
                 {order.tax > 0 && <tr><td colSpan={3} className="px-3 py-1.5 text-right text-slate-500">Tax</td><td className="px-3 py-1.5 text-right">{money(order.tax, currency)}</td></tr>}
                 <tr className="text-base font-semibold"><td colSpan={3} className="px-3 py-2 text-right">Total</td><td className="px-3 py-2 text-right">{money(order.total, currency)}</td></tr>
               </tfoot>
@@ -125,6 +126,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <div className="text-sm text-slate-600">{order.customer.phone}</div>
             {order.customer.address && <div className="text-sm text-slate-600">{order.customer.address}</div>}
             {order.customer.notes && <div className="mt-2 rounded bg-amber-50 p-2 text-xs text-amber-800">{order.customer.notes}</div>}
+            {order.rewardEarned && (
+              <div className="mt-2 rounded bg-emerald-50 p-2 text-xs text-emerald-800">
+                Used the referral code of <Link className="font-medium hover:underline" href={`/customers/${order.rewardEarned.customer.id}`}>{order.rewardEarned.customer.name}</Link>, who has earned {order.rewardEarned.percent}% off a future order{order.rewardEarned.status === "USED" ? " (already used)" : ""}.
+              </div>
+            )}
+            {order.rewardUsed && <div className="mt-2 rounded bg-emerald-50 p-2 text-xs text-emerald-800">{order.rewardUsed.percent}% referral reward applied to this order.</div>}
           </div>
           <form action={updateOrderMeta.bind(null, order.id)} className="card space-y-3">
             <h2 className="font-semibold">Order details</h2>

@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
-import { createOrder, type OrderState } from "../actions";
-import { PAYMENT_METHODS } from "@/lib/constants";
+import { useActionState, useMemo, useState, useTransition } from "react";
+import { checkReferralCode, createOrder, type OrderState } from "../actions";
+import { PAYMENT_METHODS, REFERRAL_NEW_PERCENT, REFERRAL_REWARD_PERCENT } from "@/lib/constants";
 
-type Customer = { id: string; name: string; phone: string };
+type Customer = { id: string; name: string; phone: string; isNew: boolean; rewards: number };
 type Service = { id: string; name: string; unit: string; price: number };
 type Line = { key: number; serviceId: string | null; description: string; quantity: string; unitPrice: string };
 
@@ -21,6 +21,23 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
   const [discount, setDiscount] = useState("0");
   const [paidNow, setPaidNow] = useState("0");
   const [nextKey, setNextKey] = useState(1);
+  const [refCode, setRefCode] = useState("");
+  const [refCheck, setRefCheck] = useState<{ code: string; customerId: string; ok: boolean; message: string } | null>(null);
+  const [checking, startCheck] = useTransition();
+  const [useReward, setUseReward] = useState(true);
+
+  const selected = customers.find((c) => c.id === customerId);
+  const codeTyped = refCode.trim().toUpperCase();
+  // A check result only counts for the exact code + customer it was made for.
+  const codeValid = !!refCheck?.ok && refCheck.code === codeTyped && refCheck.customerId === customerId;
+  const rewardOn = !!selected && selected.rewards > 0 && useReward;
+  const checkCode = () => {
+    if (!codeTyped) return;
+    startCheck(async () => {
+      const r = await checkReferralCode(codeTyped, customerId);
+      setRefCheck({ code: codeTyped, customerId, ...r });
+    });
+  };
 
   const filtered = useMemo(() => {
     const s = search.toLowerCase();
@@ -40,7 +57,9 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
   const update = (key: number, patch: Partial<Line>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
   const subtotal = lines.reduce((a, l) => a + (Number(l.quantity) || 0) * (Number(l.unitPrice) || 0), 0);
-  const disc = Math.min(Math.max(0, Number(discount) || 0), subtotal);
+  const refPercent = (codeValid ? REFERRAL_NEW_PERCENT : 0) + (rewardOn ? REFERRAL_REWARD_PERCENT : 0);
+  const refDisc = Math.round(subtotal * refPercent) / 100;
+  const disc = Math.min(refDisc + Math.max(0, Number(discount) || 0), subtotal);
   const tax = ((subtotal - disc) * taxRate) / 100;
   const total = subtotal - disc + tax;
 
@@ -61,9 +80,42 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
             <input placeholder="Filter by name or phone…" value={search} onChange={(e) => setSearch(e.target.value)} className="input" />
             <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="input" required>
               <option value="">— Select customer ({filtered.length}) —</option>
-              {filtered.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}
+              {filtered.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone}{c.rewards > 0 ? " · 🎁 reward" : ""}</option>)}
             </select>
           </div>
+
+          {selected && selected.rewards > 0 && (
+            <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+              <div className="font-medium">🎁 {REFERRAL_REWARD_PERCENT}% referral discount available</div>
+              <div className="text-emerald-800">
+                {selected.name} referred someone who used their code{selected.rewards > 1 ? ` (${selected.rewards} rewards waiting, one is used per order)` : ""}.
+              </div>
+              <label className="mt-2 flex items-center gap-2">
+                <input type="checkbox" name="useReward" checked={useReward} onChange={(e) => setUseReward(e.target.checked)} className="h-4 w-4" />
+                Apply {REFERRAL_REWARD_PERCENT}% off to this order
+              </label>
+            </div>
+          )}
+
+          {selected?.isNew && (
+            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+              <div className="mb-2 font-medium">Referral code <span className="font-normal text-slate-500">(new customer gets {REFERRAL_NEW_PERCENT}% off)</span></div>
+              <div className="flex gap-2">
+                <input name="referralCode" value={refCode} placeholder="e.g. RAHU7K2P" autoComplete="off"
+                  onChange={(e) => setRefCode(e.target.value.toUpperCase())}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); checkCode(); } }}
+                  onBlur={() => { if (codeTyped && refCheck?.code !== codeTyped) checkCode(); }}
+                  className="input max-w-xs uppercase" />
+                <button type="button" onClick={checkCode} disabled={!codeTyped || checking} className="btn-secondary">{checking ? "Checking…" : "Apply"}</button>
+                {refCode && <button type="button" onClick={() => { setRefCode(""); setRefCheck(null); }} className="text-xs text-slate-500 hover:underline">Clear</button>}
+              </div>
+              {refCheck && refCheck.code === codeTyped && refCheck.customerId === customerId && (
+                <p className={`mt-2 ${refCheck.ok ? "text-emerald-700" : "text-rose-700"}`}>
+                  {refCheck.ok ? `✓ ${refCheck.message}. ${REFERRAL_NEW_PERCENT}% off applied; they'll get ${REFERRAL_REWARD_PERCENT}% off their next order.` : refCheck.message}
+                </p>
+              )}
+            </div>
+          )}
         </section>
 
         <section className="card">
@@ -107,7 +159,9 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
       <aside className="card h-fit space-y-3 lg:sticky lg:top-6">
         <h2 className="font-semibold">Summary</h2>
         <div className="flex justify-between text-sm"><span>Subtotal</span><span>{fmt(subtotal, currency)}</span></div>
-        <label className="flex items-center justify-between gap-3 text-sm"><span>Discount</span>
+        {codeValid && <div className="flex justify-between text-sm text-emerald-700"><span>Referral – new customer ({REFERRAL_NEW_PERCENT}%)</span><span>−{fmt((subtotal * REFERRAL_NEW_PERCENT) / 100, currency)}</span></div>}
+        {rewardOn && <div className="flex justify-between text-sm text-emerald-700"><span>Referral reward ({REFERRAL_REWARD_PERCENT}%)</span><span>−{fmt((subtotal * REFERRAL_REWARD_PERCENT) / 100, currency)}</span></div>}
+        <label className="flex items-center justify-between gap-3 text-sm"><span>{refPercent > 0 ? "Extra discount" : "Discount"}</span>
           <input name="discount" value={discount} onChange={(e) => setDiscount(e.target.value)} type="number" min="0" step="0.01" className="input w-28 text-right" /></label>
         {taxRate > 0 && <div className="flex justify-between text-sm"><span>Tax ({taxRate}%)</span><span>{fmt(tax, currency)}</span></div>}
         <div className="flex justify-between border-t border-slate-200 pt-3 text-lg font-semibold"><span>Total</span><span>{fmt(total, currency)}</span></div>
@@ -119,8 +173,9 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
           </div>
           <button type="button" onClick={() => setPaidNow(String(Math.round(total * 100) / 100))} className="text-xs text-brand-700 hover:underline">Paid in full</button>
         </div>
+        {selected?.isNew && !!codeTyped && !codeValid && !checking && <p className="text-xs text-amber-700">Apply or clear the referral code before creating the order.</p>}
         {state.error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{state.error}</p>}
-        <button className="btn-primary w-full py-2.5" disabled={pending || !customerId || lines.length === 0}>{pending ? "Creating…" : "Create order"}</button>
+        <button className="btn-primary w-full py-2.5" disabled={pending || checking || !customerId || lines.length === 0 || (!!selected?.isNew && !!codeTyped && !codeValid)}>{pending ? "Creating…" : "Create order"}</button>
       </aside>
     </form>
   );
