@@ -1,36 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState, useTransition } from "react";
-import { checkReferralCode, createOrder, type OrderState } from "../actions";
+import { useActionState, useEffect, useState, useTransition } from "react";
+import { checkReferralCode, createOrder, lastOrderFor, searchCustomers, type OrderState } from "../actions";
+import type { PickCustomer as Customer } from "@/lib/customer-pick";
+import type { RepeatOrder } from "@/lib/repeat";
+import { orderCode } from "@/lib/format";
 import LocalDateTimeInput from "@/components/LocalDateTimeInput";
 import { INTAKE_LABEL, PAYMENT_METHODS, REFERRAL_NEW_PERCENT, REFERRAL_REWARD_PERCENT, RETURN_LABEL } from "@/lib/constants";
 
-type Customer = { id: string; name: string; phone: string; address: string; isNew: boolean; rewards: number };
 type Service = { id: string; name: string; unit: string; price: number };
 type Line = { key: number; serviceId: string | null; description: string; quantity: string; unitPrice: string };
 
 const fmt = (n: number, c: string) => `${c}${(Math.round(n * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
-export default function OrderForm({ customers, services, currency, taxRate, defaultCustomerId, defaultDue }: {
-  customers: Customer[]; services: Service[]; currency: string; taxRate: number; defaultCustomerId?: string; defaultDue: string;
+const toLines = (r: RepeatOrder | null | undefined): Line[] =>
+  (r?.items ?? []).map((i, n) => ({ key: n + 1, serviceId: i.serviceId, description: i.description, quantity: String(i.quantity), unitPrice: String(i.unitPrice) }));
+
+export default function OrderForm({ initialCustomer, recent, services, currency, taxRate, defaultDue, repeat }: {
+  initialCustomer: Customer | null; recent: Customer[]; services: Service[]; currency: string; taxRate: number; defaultDue: string; repeat?: RepeatOrder | null;
 }) {
+  const defaultCustomerId = initialCustomer?.id;
   const [state, action, pending] = useActionState<OrderState, FormData>(createOrder, {});
-  const [customerId, setCustomerId] = useState(defaultCustomerId ?? "");
+  const [selected, setSelected] = useState<Customer | null>(initialCustomer);
+  const customerId = selected?.id ?? "";
   const [search, setSearch] = useState("");
-  const [lines, setLines] = useState<Line[]>([]);
+  const [results, setResults] = useState<Customer[]>(recent);
+  const [searching, setSearching] = useState(false);
+  const [lines, setLines] = useState<Line[]>(() => toLines(repeat));
   const [discount, setDiscount] = useState("0");
   const [paidNow, setPaidNow] = useState("0");
-  const [nextKey, setNextKey] = useState(1);
+  const [nextKey, setNextKey] = useState(() => (repeat?.items.length ?? 0) + 1);
   const [refCode, setRefCode] = useState("");
   const [refCheck, setRefCheck] = useState<{ code: string; customerId: string; ok: boolean; message: string } | null>(null);
   const [checking, startCheck] = useTransition();
   const [useReward, setUseReward] = useState(true);
-  const [intake, setIntake] = useState<"WALK_IN" | "PICKUP">("WALK_IN");
-  const [returnMode, setReturnMode] = useState<"COLLECT" | "DELIVERY">("COLLECT");
-  const [address, setAddress] = useState<string | null>(null); // null = use the customer's saved address
+  const [intake, setIntake] = useState<"WALK_IN" | "PICKUP">(repeat?.intake === "PICKUP" ? "PICKUP" : "WALK_IN");
+  const [returnMode, setReturnMode] = useState<"COLLECT" | "DELIVERY">(repeat?.returnMode === "DELIVERY" ? "DELIVERY" : "COLLECT");
+  const [address, setAddress] = useState<string | null>(repeat?.address ?? null); // null = use the customer's saved address
+  const [express, setExpress] = useState(repeat?.express ?? false);
+  const [repeated, setRepeated] = useState<{ customerId: string; number: number } | null>(repeat && defaultCustomerId ? { customerId: defaultCustomerId, number: repeat.number } : null);
+  const [repeatMsg, setRepeatMsg] = useState("");
+  const [loadingRepeat, startRepeat] = useTransition();
 
-  const selected = customers.find((c) => c.id === customerId);
   const home = intake === "PICKUP" || returnMode === "DELIVERY";
   const addressValue = address ?? selected?.address ?? "";
   const codeTyped = refCode.trim().toUpperCase();
@@ -45,10 +57,22 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
     });
   };
 
-  const filtered = useMemo(() => {
-    const s = search.toLowerCase();
-    return s ? customers.filter((c) => c.name.toLowerCase().includes(s) || c.phone.includes(s)) : customers;
-  }, [customers, search]);
+  // Search customers on the server as the user types (debounced; answers for an older search are ignored).
+  useEffect(() => {
+    const q = search.trim();
+    if (!q) { setResults(recent); setSearching(false); return; }
+    let live = true;
+    setSearching(true);
+    const t = setTimeout(async () => {
+      const r = await searchCustomers(q).catch(() => null);
+      if (!live) return;
+      setSearching(false);
+      if (r) setResults(r);
+    }, 250);
+    return () => { live = false; clearTimeout(t); };
+  }, [search, recent]);
+  // Keep the chosen customer in the list even when the current search doesn't match them.
+  const options = selected && !results.some((c) => c.id === selected.id) ? [selected, ...results] : results;
 
   const addService = (id: string) => {
     const s = services.find((x) => x.id === id);
@@ -59,6 +83,23 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
   const addCustom = () => {
     setLines([...lines, { key: nextKey, serviceId: null, description: "", quantity: "1", unitPrice: "0" }]);
     setNextKey(nextKey + 1);
+  };
+  const repeatLast = () => {
+    if (!customerId) return;
+    if (lines.length > 0 && !window.confirm("Replace the items already in this order with the customer's last order?")) return;
+    setRepeatMsg("");
+    startRepeat(async () => {
+      const r = await lastOrderFor(customerId);
+      if (!r || r.items.length === 0) { setRepeatMsg("No earlier order to repeat."); return; }
+      const fresh = toLines(r).map((l, n) => ({ ...l, key: nextKey + n }));
+      setLines(fresh);
+      setNextKey(nextKey + fresh.length);
+      setIntake(r.intake === "PICKUP" ? "PICKUP" : "WALK_IN");
+      setReturnMode(r.returnMode === "DELIVERY" ? "DELIVERY" : "COLLECT");
+      setAddress(r.address);
+      setExpress(r.express);
+      setRepeated({ customerId, number: r.number });
+    });
   };
   const update = (key: number, patch: Partial<Line>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
@@ -83,10 +124,10 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
             <Link href="/customers/new?returnTo=order" className="text-sm text-brand-700 hover:underline">+ New customer</Link>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <input placeholder="Filter by name or phone…" value={search} onChange={(e) => setSearch(e.target.value)} className="input" />
-            <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="input" required>
-              <option value="">— Select customer ({filtered.length}) —</option>
-              {filtered.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone}{c.rewards > 0 ? " · 🎁 reward" : ""}</option>)}
+            <input type="search" placeholder="Search name or phone…" value={search} onChange={(e) => setSearch(e.target.value)} className="input" aria-label="Search customers" />
+            <select value={customerId} onChange={(e) => setSelected(options.find((c) => c.id === e.target.value) ?? null)} className="input" required>
+              <option value="">{searching ? "Searching…" : !search.trim() ? "— Select customer (recent shown, or search) —" : results.length === 0 ? "— No match —" : `— Select (${results.length}${results.length >= 25 ? "+" : ""} found) —`}</option>
+              {options.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone}{c.rewards > 0 ? " · 🎁 reward" : ""}</option>)}
             </select>
           </div>
 
@@ -125,7 +166,16 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
         </section>
 
         <section className="card">
-          <h2 className="mb-3 font-semibold">2. Items</h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">2. Items</h2>
+            {selected && selected.orders > 0 && (
+              <button type="button" onClick={repeatLast} disabled={loadingRepeat} className="btn-secondary btn-sm">{loadingRepeat ? "Loading…" : "↻ Repeat last order"}</button>
+            )}
+          </div>
+          {repeated && repeated.customerId === customerId && lines.length > 0 && (
+            <p className="mb-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800">Filled in from order {orderCode(repeated.number)} at today&apos;s prices. Change quantities if this week is different.</p>
+          )}
+          {repeatMsg && <p className="mb-3 text-sm text-slate-500">{repeatMsg}</p>}
           <div className="mb-4 flex flex-wrap gap-2">
             {services.map((s) => (
               <button type="button" key={s.id} onClick={() => addService(s.id)} className="rounded-full border border-brand-100 bg-brand-50 px-3 py-1 text-xs text-brand-700 hover:bg-brand-100">
@@ -191,7 +241,7 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
         <section className="card grid gap-4 sm:grid-cols-2">
           <h2 className="font-semibold sm:col-span-2">4. Details</h2>
           <label><span className="label">Due date</span><input name="dueAt" type="date" defaultValue={defaultDue} className="input" /></label>
-          <label className="flex items-center gap-2 pt-5 text-sm"><input type="checkbox" name="express" className="h-4 w-4" /> Express / urgent</label>
+          <label className="flex items-center gap-2 pt-5 text-sm"><input type="checkbox" name="express" checked={express} onChange={(e) => setExpress(e.target.checked)} className="h-4 w-4" /> Express / urgent</label>
           <label className="sm:col-span-2"><span className="label">Notes (stains, special care, delivery…)</span><textarea name="notes" rows={2} className="input" /></label>
         </section>
       </div>

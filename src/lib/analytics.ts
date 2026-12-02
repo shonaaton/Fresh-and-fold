@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { currentPeriod, periodRange } from "./format";
 
@@ -35,11 +36,30 @@ export async function monthlySummary(periods: string[]): Promise<MonthRow[]> {
   const start = periodRange(periods[0]).start;
   const end = periodRange(periods[periods.length - 1]).end;
 
+  // Months are counted in the server's time zone, the same as currentPeriod() and periodRange().
+  // Timestamps are stored as UTC, so convert UTC -> local before taking the "YYYY-MM".
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const month = (col: string) => Prisma.raw(`to_char((${col} AT TIME ZONE 'UTC') AT TIME ZONE '${tz.replace(/'/g, "")}', 'YYYY-MM')`);
+  type Sum = { period: string; n: number; amount: number };
+
   const [orders, payments, expenses, payroll] = await Promise.all([
-    prisma.order.findMany({ where: { receivedAt: { gte: start, lt: end }, status: { not: "CANCELLED" } }, select: { receivedAt: true, total: true } }),
-    prisma.payment.findMany({ where: { paidAt: { gte: start, lt: end }, order: { status: { not: "CANCELLED" } } }, select: { paidAt: true, amount: true } }),
-    prisma.expense.findMany({ where: { date: { gte: start, lt: end } }, select: { date: true, amount: true } }),
-    prisma.payrollRecord.findMany({ where: { status: "PAID", paidAt: { gte: start, lt: end } }, select: { paidAt: true, netPay: true } }),
+    prisma.$queryRaw<Sum[]>`
+      SELECT ${month('"receivedAt"')} AS period, COUNT(*)::int AS n, SUM("total")::float8 AS amount
+      FROM "Order" WHERE "receivedAt" >= ${start} AND "receivedAt" < ${end} AND "status" <> 'CANCELLED'
+      GROUP BY 1`,
+    prisma.$queryRaw<Sum[]>`
+      SELECT ${month('p."paidAt"')} AS period, COUNT(*)::int AS n, SUM(p."amount")::float8 AS amount
+      FROM "Payment" p JOIN "Order" o ON o."id" = p."orderId"
+      WHERE p."paidAt" >= ${start} AND p."paidAt" < ${end} AND o."status" <> 'CANCELLED'
+      GROUP BY 1`,
+    prisma.$queryRaw<Sum[]>`
+      SELECT ${month('"date"')} AS period, COUNT(*)::int AS n, SUM("amount")::float8 AS amount
+      FROM "Expense" WHERE "date" >= ${start} AND "date" < ${end}
+      GROUP BY 1`,
+    prisma.$queryRaw<Sum[]>`
+      SELECT ${month('"paidAt"')} AS period, COUNT(*)::int AS n, SUM("netPay")::float8 AS amount
+      FROM "PayrollRecord" WHERE "status" = 'PAID' AND "paidAt" >= ${start} AND "paidAt" < ${end}
+      GROUP BY 1`,
   ]);
 
   const rows = new Map<string, MonthRow>(
@@ -49,10 +69,10 @@ export async function monthlySummary(periods: string[]): Promise<MonthRow[]> {
       orders: 0, billed: 0, collected: 0, expenses: 0, salaries: 0, profit: 0,
     }]),
   );
-  for (const o of orders) { const r = rows.get(currentPeriod(o.receivedAt)); if (r) { r.orders++; r.billed += o.total; } }
-  for (const p of payments) { const r = rows.get(currentPeriod(p.paidAt)); if (r) r.collected += p.amount; }
-  for (const e of expenses) { const r = rows.get(currentPeriod(e.date)); if (r) r.expenses += e.amount; }
-  for (const s of payroll) { if (!s.paidAt) continue; const r = rows.get(currentPeriod(s.paidAt)); if (r) r.salaries += s.netPay; }
+  for (const o of orders) { const r = rows.get(o.period); if (r) { r.orders = o.n; r.billed = o.amount; } }
+  for (const p of payments) { const r = rows.get(p.period); if (r) r.collected = p.amount; }
+  for (const e of expenses) { const r = rows.get(e.period); if (r) r.expenses = e.amount; }
+  for (const s of payroll) { const r = rows.get(s.period); if (r) r.salaries = s.amount; }
   for (const r of rows.values()) r.profit = r.collected - r.expenses - r.salaries;
   return [...rows.values()];
 }

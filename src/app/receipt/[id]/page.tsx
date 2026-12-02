@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { fmtDate, fmtDateTime, money, orderCode } from "@/lib/format";
 import PrintButton from "./PrintButton";
+import { Barcode } from "@/components/Barcode";
+import Link from "next/link";
 import { ensureReferralCode } from "@/lib/referral";
 import { INTAKE_LABEL, REFERRAL_NEW_PERCENT, REFERRAL_REWARD_PERCENT, RETURN_LABEL } from "@/lib/constants";
 
@@ -30,6 +32,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         {s.phone && <div>Ph: {s.phone}</div>}
       </div>
       <hr className="my-3 border-dashed border-black" />
+      <div className="mb-2 text-center"><Barcode value={orderCode(order.number)} module={2} height={44} /></div>
       <div className="flex justify-between"><span>Order</span><b>{orderCode(order.number)}</b></div>
       <div className="flex justify-between"><span>Date</span><span>{fmtDateTime(order.receivedAt)}</span></div>
       <div className="flex justify-between"><span>Due</span><span>{fmtDate(order.dueAt)}{order.express ? " (EXPRESS)" : ""}</span></div>
@@ -60,6 +63,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         They get {REFERRAL_NEW_PERCENT}% off their first order, you get {REFERRAL_REWARD_PERCENT}% off your next.
       </div>
       <PrintButton />
+      <Link href={`/receipt/${order.id}/tags`} className="no-print btn-secondary mt-2 w-full font-sans">🏷 Print garment tags</Link>
     </div>
   );
 }

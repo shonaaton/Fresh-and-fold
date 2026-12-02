@@ -38,7 +38,10 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   return (
     <>
       <PageHeader title={customer.name} subtitle={`Customer since ${fmtDate(customer.createdAt)} · ${customer.phone}`}
-        actions={<Link href={`/orders/new?customer=${customer.id}`} className="btn-primary">+ New order</Link>} />
+        actions={<>
+          {active.length > 0 && <Link href={`/orders/new?customer=${customer.id}&repeat=1`} className="btn-secondary">↻ Repeat last order</Link>}
+          <Link href={`/orders/new?customer=${customer.id}`} className="btn-primary">+ New order</Link>
+        </>} />
       {error === "has-orders" && <p className="mb-4 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-800">This customer has orders, so they can&apos;t be deleted.</p>}
       {rewardsAvailable > 0 && (
         <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-800">

@@ -77,6 +77,9 @@ export function nextStatus(status: string, o: OrderMode): string | null {
   return i >= 0 && i < flow.length - 1 ? flow[i + 1] : null;
 }
 
+/** id of the Orders-list form that the row checkboxes belong to (they sit outside it, in the table). */
+export const BULK_FORM = "bulk-orders";
+
 export const PAYMENT_METHODS = ["CASH", "UPI", "CARD", "BANK"] as const;
 export const SERVICE_UNITS = ["piece", "kg", "pair", "set"] as const;
 export const EXPENSE_CATEGORIES = ["Rent", "Utilities", "Supplies", "Maintenance", "Transport", "Marketing", "Salary Advance", "Other"] as const;

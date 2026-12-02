@@ -10,6 +10,8 @@ import { date, num, optStr, str } from "@/lib/form";
 import { round2 } from "@/lib/format";
 import { INTAKE_MODES, PAYMENT_METHODS, REFERRAL_NEW_PERCENT, REFERRAL_REWARD_PERCENT, RETURN_MODES, orderFlow } from "@/lib/constants";
 import { normalizeCode, validateReferralCode, type CodeCheck } from "@/lib/referral";
+import { loadLastOrder, type RepeatOrder } from "@/lib/repeat";
+import { findCustomers, type PickCustomer } from "@/lib/customer-pick";
 
 export type OrderState = { error?: string };
 
@@ -21,7 +23,20 @@ export async function checkReferralCode(code: string, customerId: string): Promi
   return r.ok ? { ok: true, message: `Referred by ${r.referrerName}` } : { ok: false, message: r.error };
 }
 
+/** Customer search for the new-order form, so the page doesn't send every customer to the browser. */
+export async function searchCustomers(q: string): Promise<PickCustomer[]> {
+  await requireUser();
+  return findCustomers(String(q ?? ""));
+}
+
 class OrderError extends Error {}
+
+/**
+ * Key for the Postgres advisory lock that hands out order numbers. Order creation holds it until its
+ * transaction ends, so two orders saved at the same moment get consecutive numbers instead of clashing.
+ * (Unlike a sequence, this needs no database change and leaves no gaps when an order fails to save.)
+ */
+const ORDER_NUMBER_LOCK = 724_001;
 
 const ItemSchema = z.object({
   serviceId: z.string().nullable().optional(),
@@ -100,6 +115,7 @@ export async function createOrder(_: OrderState, fd: FormData): Promise<OrderSta
       const total = round2(subtotal - discount + tax);
       const paidNow = Math.min(paidRequested, total);
 
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ORDER_NUMBER_LOCK})`;
       const last = await tx.order.findFirst({ orderBy: { number: "desc" }, select: { number: true } });
       const created = await tx.order.create({
         data: {
@@ -176,12 +192,20 @@ export async function updateStatus(id: string, fd: FormData) {
 
 export async function addPayment(id: string, fd: FormData) {
   await requireUser();
-  const order = await prisma.order.findUnique({ where: { id }, include: { payments: true } });
-  if (!order || order.status === "CANCELLED") return;
-  const due = round2(order.total - order.payments.reduce((a, p) => a + p.amount, 0));
-  const amount = Math.min(round2(num(fd, "amount")), due);
-  if (amount <= 0) return;
-  await prisma.payment.create({ data: { orderId: id, amount, method: method(str(fd, "method")), reference: optStr(fd, "reference") } });
+  const requested = round2(num(fd, "amount"));
+  const payMethod = method(str(fd, "method"));
+  const reference = optStr(fd, "reference");
+  await prisma.$transaction(async (tx) => {
+    // Lock the order row so two payments recorded at the same moment can't both see the old balance and overpay it.
+    const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Order" WHERE "id" = ${id} FOR UPDATE`;
+    if (locked.length === 0) return;
+    const order = await tx.order.findUnique({ where: { id }, include: { payments: true } });
+    if (!order || order.status === "CANCELLED") return;
+    const due = round2(order.total - order.payments.reduce((a, p) => a + p.amount, 0));
+    const amount = Math.min(requested, due);
+    if (amount <= 0) return;
+    await tx.payment.create({ data: { orderId: id, amount, method: payMethod, reference } });
+  });
   revalidatePath(`/orders/${id}`);
 }
 
@@ -206,4 +230,51 @@ export async function updateOrderMeta(id: string, fd: FormData) {
   });
   revalidatePath(`/orders/${id}`);
   revalidatePath("/orders");
+}
+
+export type BulkState = { message?: string; error?: string };
+
+/** Statuses the Orders list can move many orders into at once. */
+const BULK_TARGETS = ["PROCESSING", "READY"];
+
+/**
+ * Moves the ticked orders forward to PROCESSING or READY. Orders that are already
+ * at or past that stage (or cancelled) are left alone and counted as skipped.
+ */
+export async function bulkUpdateStatus(_: BulkState, fd: FormData): Promise<BulkState> {
+  await requireUser();
+  const status = str(fd, "status");
+  if (!BULK_TARGETS.includes(status)) return { error: "Choose Mark Processing or Mark Ready." };
+  const ids = [...new Set(fd.getAll("ids").map(String).filter(Boolean))].slice(0, 300);
+  if (ids.length === 0) return { error: "Tick at least one order first." };
+
+  const orders = await prisma.order.findMany({ where: { id: { in: ids } }, select: { id: true, status: true, intake: true, returnMode: true } });
+  const movable = orders.filter((o) => {
+    const flow = orderFlow(o);
+    const from = flow.indexOf(o.status);
+    return from >= 0 && from < flow.indexOf(status);
+  }).map((o) => o.id);
+
+  if (movable.length > 0) {
+    await prisma.order.updateMany({
+      // Re-check the status in the update so an order moved by someone else meanwhile isn't pulled back.
+      where: { id: { in: movable }, status: { in: status === "READY" ? ["PICKUP_SCHEDULED", "RECEIVED", "PROCESSING"] : ["PICKUP_SCHEDULED", "RECEIVED"] } },
+      data: { status, deliveredAt: null },
+    });
+  }
+  revalidatePath("/orders");
+  movable.forEach((id) => revalidatePath(`/orders/${id}`));
+
+  const label = status === "READY" ? "Ready" : "Processing";
+  const skipped = ids.length - movable.length;
+  return {
+    message: `${movable.length} order${movable.length === 1 ? "" : "s"} marked ${label}.` +
+      (skipped ? ` ${skipped} skipped (already ${label.toLowerCase()} or further along).` : ""),
+  };
+}
+
+/** The customer's most recent non-cancelled order, for the "Repeat last order" button. */
+export async function lastOrderFor(customerId: string): Promise<RepeatOrder | null> {
+  await requireUser();
+  return loadLastOrder(customerId);
 }

@@ -22,7 +22,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     prisma.order.groupBy({ by: ["status"], _count: true, where: { status: { in: OPEN_STATUSES } } }),
     prisma.order.count({ where: { status: { in: UNFINISHED_STATUSES }, dueAt: { gte: today, lt: tomorrow } } }),
     prisma.order.count({ where: { status: { in: UNFINISHED_STATUSES }, dueAt: { lt: today } } }),
-    prisma.inventoryItem.findMany({ where: {}, select: { name: true, quantity: true, reorderLevel: true, unit: true } }).then((x) => x.filter((i) => i.quantity <= i.reorderLevel)),
+    prisma.inventoryItem.findMany({ where: { quantity: { lte: prisma.inventoryItem.fields.reorderLevel } }, select: { name: true, quantity: true, unit: true }, orderBy: { name: "asc" } }),
     prisma.order.findMany({ orderBy: { receivedAt: "desc" }, take: 8, include: { customer: { select: { name: true } } } }),
     prisma.order.count({ where: { receivedAt: { gte: today, lt: tomorrow }, status: { not: "CANCELLED" } } }),
   ]);

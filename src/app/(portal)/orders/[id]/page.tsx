@@ -36,6 +36,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         subtitle={`Received ${fmtDateTime(order.receivedAt)}${order.express ? " · EXPRESS" : ""}`}
         actions={<>
           <Link href={`/receipt/${order.id}`} target="_blank" className="btn-secondary">🖨 Print receipt</Link>
+          <Link href={`/receipt/${order.id}/tags`} target="_blank" className="btn-secondary">🏷 Garment tags</Link>
           <Link href="/orders/new" className="btn-primary">+ New order</Link>
         </>}
       />

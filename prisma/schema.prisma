@@ -24,6 +24,15 @@ model User {
   createdAt    DateTime @default(now())
 }
 
+/// Failed sign-in counts per email, shared by all server instances (see src/lib/login-limit.ts)
+model LoginAttempt {
+  key   String   @id
+  count Int      @default(0)
+  until DateTime
+
+  @@index([until])
+}
+
 /// Single-row business settings (id is always 1)
 model Setting {
   id           Int     @id @default(1)

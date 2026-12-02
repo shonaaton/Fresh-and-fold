@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { currentPeriod, fmtDateTime, money, orderCode, periodLabel, periodRange } from "@/lib/format";
 import { PAYMENT_METHODS } from "@/lib/constants";
+import { receivables } from "@/lib/analytics";
 import { Empty, PageHeader, Stat } from "@/components/ui";
 
 export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ month?: string; method?: string }> }) {
@@ -13,17 +14,16 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const { start, end } = periodRange(period);
   const { currency } = await getSettings();
 
-  const [payments, outstanding] = await Promise.all([
+  const [payments, receivable] = await Promise.all([
     prisma.payment.findMany({
       where: { paidAt: { gte: start, lt: end }, ...(method ? { method } : {}) },
       orderBy: { paidAt: "desc" },
       include: { order: { select: { id: true, number: true, customer: { select: { name: true } } } } },
     }),
-    prisma.order.findMany({ where: { status: { not: "CANCELLED" } }, select: { total: true, payments: { select: { amount: true } } } }),
+    receivables(),
   ]);
   const total = payments.reduce((a, p) => a + p.amount, 0);
   const byMethod = PAYMENT_METHODS.map((m) => ({ m, amt: payments.filter((p) => p.method === m).reduce((a, p) => a + p.amount, 0) }));
-  const receivable = outstanding.reduce((a, o) => a + Math.max(0, o.total - o.payments.reduce((x, p) => x + p.amount, 0)), 0);
 
   return (
     <>

@@ -5,11 +5,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { SESSION_COOKIE, SESSION_MAX_AGE, signSession } from "@/lib/session";
+import { clearFailures, isLocked, recordFailure } from "@/lib/login-limit";
 
 export type LoginState = { error?: string };
-
-// Simple in-memory throttle against password guessing (per email, per server process).
-const attempts = new Map<string, { count: number; until: number }>();
 
 export async function login(_: LoginState, fd: FormData): Promise<LoginState> {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
@@ -17,19 +15,18 @@ export async function login(_: LoginState, fd: FormData): Promise<LoginState> {
   const next = String(fd.get("next") ?? "/");
   if (!email || !password) return { error: "Enter your email and password." };
 
-  const a = attempts.get(email);
-  if (a && a.count >= 5 && a.until > Date.now()) {
+  // Throttle password guessing per email (shared across server instances, see lib/login-limit).
+  if (await isLocked(email)) {
     return { error: "Too many failed attempts. Try again in a few minutes." };
   }
 
   const user = await prisma.user.findUnique({ where: { email } });
   const ok = user && user.active && (await bcrypt.compare(password, user.passwordHash));
   if (!ok) {
-    const count = (a && a.until > Date.now() ? a.count : 0) + 1;
-    attempts.set(email, { count, until: Date.now() + 10 * 60 * 1000 });
+    await recordFailure(email);
     return { error: "Invalid email or password." };
   }
-  attempts.delete(email);
+  await clearFailures(email);
 
   const token = await signSession({ id: user.id, name: user.name, email: user.email, role: user.role === "ADMIN" ? "ADMIN" : "STAFF" });
   (await cookies()).set(SESSION_COOKIE, token, {
