@@ -8,7 +8,7 @@ import { requireAdmin, requireUser } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { date, num, optStr, str } from "@/lib/form";
 import { round2 } from "@/lib/format";
-import { ORDER_STATUSES, PAYMENT_METHODS, REFERRAL_NEW_PERCENT, REFERRAL_REWARD_PERCENT } from "@/lib/constants";
+import { INTAKE_MODES, PAYMENT_METHODS, REFERRAL_NEW_PERCENT, REFERRAL_REWARD_PERCENT, RETURN_MODES, orderFlow } from "@/lib/constants";
 import { normalizeCode, validateReferralCode, type CodeCheck } from "@/lib/referral";
 
 export type OrderState = { error?: string };
@@ -32,6 +32,20 @@ const ItemSchema = z.object({
 
 function method(v: string) {
   return (PAYMENT_METHODS as readonly string[]).includes(v) ? v : "CASH";
+}
+
+function readModes(fd: FormData) {
+  const intake = (INTAKE_MODES as readonly string[]).includes(str(fd, "intake")) ? str(fd, "intake") : "WALK_IN";
+  const returnMode = (RETURN_MODES as readonly string[]).includes(str(fd, "returnMode")) ? str(fd, "returnMode") : "COLLECT";
+  const home = intake === "PICKUP" || returnMode === "DELIVERY";
+  return { intake, returnMode, address: home ? optStr(fd, "address") : null, pickupAt: intake === "PICKUP" ? dateTime(fd, "pickupAt") : null };
+}
+
+function dateTime(fd: FormData, key: string) {
+  const v = str(fd, key);
+  if (!v) return null;
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? null : d;
 }
 
 export async function createOrder(_: OrderState, fd: FormData): Promise<OrderState> {
@@ -61,6 +75,8 @@ export async function createOrder(_: OrderState, fd: FormData): Promise<OrderSta
   const useReward = fd.get("useReward") === "on";
   const payMethod = method(str(fd, "method"));
   const paidRequested = Math.max(0, round2(num(fd, "paidNow")));
+  const modes = readModes(fd);
+  if ((modes.intake === "PICKUP" || modes.returnMode === "DELIVERY") && !modes.address) return { error: "Enter the address for home pickup / delivery." };
 
   let order;
   try {
@@ -89,6 +105,8 @@ export async function createOrder(_: OrderState, fd: FormData): Promise<OrderSta
         data: {
           number: (last?.number ?? 0) + 1,
           customerId,
+          ...modes,
+          status: modes.intake === "PICKUP" ? "PICKUP_SCHEDULED" : "RECEIVED",
           express: fd.get("express") === "on",
           dueAt: date(fd, "dueAt"),
           notes: optStr(fd, "notes"),
@@ -131,11 +149,11 @@ export async function createOrder(_: OrderState, fd: FormData): Promise<OrderSta
 export async function updateStatus(id: string, fd: FormData) {
   await requireUser();
   const status = str(fd, "status");
-  if (!(ORDER_STATUSES as readonly string[]).includes(status)) return;
   if (status === "CANCELLED") await requireAdmin();
   await prisma.$transaction(async (tx) => {
-    const before = await tx.order.findUnique({ where: { id }, select: { status: true, customerId: true, rewardUsed: true, rewardEarned: true } });
+    const before = await tx.order.findUnique({ where: { id }, select: { status: true, intake: true, returnMode: true, customerId: true, rewardUsed: true, rewardEarned: true } });
     if (!before) return;
+    if (status !== "CANCELLED" && !orderFlow(before).includes(status)) return;
     await tx.order.update({
       where: { id },
       data: { status, deliveredAt: status === "DELIVERED" ? new Date() : null },
@@ -175,6 +193,17 @@ export async function deletePayment(orderId: string, paymentId: string) {
 
 export async function updateOrderMeta(id: string, fd: FormData) {
   await requireUser();
-  await prisma.order.update({ where: { id }, data: { dueAt: date(fd, "dueAt"), notes: optStr(fd, "notes"), express: fd.get("express") === "on" } });
+  const order = await prisma.order.findUnique({ where: { id }, select: { status: true } });
+  if (!order) return;
+  const modes = readModes(fd);
+  // If the order type changed, move it to a stage that exists for the new type.
+  let status = order.status;
+  if (status === "PICKUP_SCHEDULED" && modes.intake !== "PICKUP") status = "RECEIVED";
+  if (status === "OUT_FOR_DELIVERY" && modes.returnMode !== "DELIVERY") status = "READY";
+  await prisma.order.update({
+    where: { id },
+    data: { dueAt: date(fd, "dueAt"), notes: optStr(fd, "notes"), express: fd.get("express") === "on", ...modes, status },
+  });
   revalidatePath(`/orders/${id}`);
+  revalidatePath("/orders");
 }

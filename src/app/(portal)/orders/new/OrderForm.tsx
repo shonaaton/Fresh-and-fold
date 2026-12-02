@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { checkReferralCode, createOrder, type OrderState } from "../actions";
-import { PAYMENT_METHODS, REFERRAL_NEW_PERCENT, REFERRAL_REWARD_PERCENT } from "@/lib/constants";
+import LocalDateTimeInput from "@/components/LocalDateTimeInput";
+import { INTAKE_LABEL, PAYMENT_METHODS, REFERRAL_NEW_PERCENT, REFERRAL_REWARD_PERCENT, RETURN_LABEL } from "@/lib/constants";
 
-type Customer = { id: string; name: string; phone: string; isNew: boolean; rewards: number };
+type Customer = { id: string; name: string; phone: string; address: string; isNew: boolean; rewards: number };
 type Service = { id: string; name: string; unit: string; price: number };
 type Line = { key: number; serviceId: string | null; description: string; quantity: string; unitPrice: string };
 
@@ -25,8 +26,13 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
   const [refCheck, setRefCheck] = useState<{ code: string; customerId: string; ok: boolean; message: string } | null>(null);
   const [checking, startCheck] = useTransition();
   const [useReward, setUseReward] = useState(true);
+  const [intake, setIntake] = useState<"WALK_IN" | "PICKUP">("WALK_IN");
+  const [returnMode, setReturnMode] = useState<"COLLECT" | "DELIVERY">("COLLECT");
+  const [address, setAddress] = useState<string | null>(null); // null = use the customer's saved address
 
   const selected = customers.find((c) => c.id === customerId);
+  const home = intake === "PICKUP" || returnMode === "DELIVERY";
+  const addressValue = address ?? selected?.address ?? "";
   const codeTyped = refCode.trim().toUpperCase();
   // A check result only counts for the exact code + customer it was made for.
   const codeValid = !!refCheck?.ok && refCheck.code === codeTyped && refCheck.customerId === customerId;
@@ -149,7 +155,41 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
         </section>
 
         <section className="card grid gap-4 sm:grid-cols-2">
-          <h2 className="font-semibold sm:col-span-2">3. Details</h2>
+          <h2 className="font-semibold sm:col-span-2">3. Pickup &amp; delivery</h2>
+          <fieldset>
+            <legend className="label">How do the clothes come in?</legend>
+            <div className="flex gap-2">
+              {(["WALK_IN", "PICKUP"] as const).map((m) => (
+                <label key={m} className={`flex-1 cursor-pointer rounded-lg border px-3 py-2 text-center text-sm ${intake === m ? "border-brand-500 bg-brand-50 font-medium text-brand-700" : "border-slate-200 hover:bg-slate-50"}`}>
+                  <input type="radio" name="intake" value={m} checked={intake === m} onChange={() => setIntake(m)} className="sr-only" />
+                  {m === "WALK_IN" ? "🏪 " : "🏠 "}{INTAKE_LABEL[m]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="label">How do they go back?</legend>
+            <div className="flex gap-2">
+              {(["COLLECT", "DELIVERY"] as const).map((m) => (
+                <label key={m} className={`flex-1 cursor-pointer rounded-lg border px-3 py-2 text-center text-sm ${returnMode === m ? "border-brand-500 bg-brand-50 font-medium text-brand-700" : "border-slate-200 hover:bg-slate-50"}`}>
+                  <input type="radio" name="returnMode" value={m} checked={returnMode === m} onChange={() => setReturnMode(m)} className="sr-only" />
+                  {m === "COLLECT" ? "🏪 " : "🚚 "}{RETURN_LABEL[m]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {home && (
+            <label className={intake === "PICKUP" ? "" : "sm:col-span-2"}><span className="label">Address for {intake === "PICKUP" && returnMode === "DELIVERY" ? "pickup & delivery" : intake === "PICKUP" ? "pickup" : "delivery"} *</span>
+              <input name="address" value={addressValue} onChange={(e) => setAddress(e.target.value)} required className="input" placeholder="House no., street, area" /></label>
+          )}
+          {intake === "PICKUP" && (
+            <label><span className="label">Pickup date &amp; time</span>
+              <LocalDateTimeInput name="pickupAt" /></label>
+          )}
+        </section>
+
+        <section className="card grid gap-4 sm:grid-cols-2">
+          <h2 className="font-semibold sm:col-span-2">4. Details</h2>
           <label><span className="label">Due date</span><input name="dueAt" type="date" defaultValue={defaultDue} className="input" /></label>
           <label className="flex items-center gap-2 pt-5 text-sm"><input type="checkbox" name="express" className="h-4 w-4" /> Express / urgent</label>
           <label className="sm:col-span-2"><span className="label">Notes (stains, special care, delivery…)</span><textarea name="notes" rows={2} className="input" /></label>

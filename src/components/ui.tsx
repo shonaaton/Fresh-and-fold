@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { STATUS_LABEL, STATUS_STYLE } from "@/lib/constants";
+import { STATUS_STYLE, statusLabel, type OrderMode } from "@/lib/constants";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
   return (
@@ -13,8 +13,18 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function StatusBadge({ status }: { status: string }) {
-  return <span className={`badge ${STATUS_STYLE[status] ?? "bg-slate-100"}`}>{STATUS_LABEL[status] ?? status}</span>;
+export function StatusBadge({ status, order }: { status: string; order?: OrderMode }) {
+  return <span className={`badge ${STATUS_STYLE[status] ?? "bg-slate-100"}`}>{statusLabel(status, order)}</span>;
+}
+
+/** Small icons showing whether the order is a home pickup and/or home delivery. */
+export function ModeTags({ order }: { order: OrderMode }) {
+  return (
+    <>
+      {order.intake === "PICKUP" && <span className="badge ml-1.5 bg-violet-50 text-violet-700" title="Home pickup">🏠↗ Pickup</span>}
+      {order.returnMode === "DELIVERY" && <span className="badge ml-1.5 bg-teal-50 text-teal-700" title="Home delivery">🚚 Delivery</span>}
+    </>
+  );
 }
 
 export function Stat({ label, value, hint, tone = "default", href }: { label: string; value: string; hint?: string; tone?: "default" | "good" | "bad" | "warn"; href?: string }) {

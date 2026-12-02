@@ -9,7 +9,7 @@ export default async function NewOrderPage({ searchParams }: { searchParams: Pro
   const [customers, services, settings] = await Promise.all([
     prisma.customer.findMany({
       select: {
-        id: true, name: true, phone: true, referredById: true,
+        id: true, name: true, phone: true, address: true, referredById: true,
         _count: { select: { orders: { where: { status: { not: "CANCELLED" } } }, referralRewards: { where: { status: "AVAILABLE" } } } },
       },
       orderBy: { name: "asc" },
@@ -18,7 +18,7 @@ export default async function NewOrderPage({ searchParams }: { searchParams: Pro
     getSettings(),
   ]);
   const customerList = customers.map((c) => ({
-    id: c.id, name: c.name, phone: c.phone,
+    id: c.id, name: c.name, phone: c.phone, address: c.address ?? "",
     isNew: !c.referredById && c._count.orders === 0,
     rewards: c._count.referralRewards,
   }));

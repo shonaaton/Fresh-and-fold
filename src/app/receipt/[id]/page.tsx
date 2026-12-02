@@ -5,7 +5,7 @@ import { getSettings } from "@/lib/settings";
 import { fmtDate, fmtDateTime, money, orderCode } from "@/lib/format";
 import PrintButton from "./PrintButton";
 import { ensureReferralCode } from "@/lib/referral";
-import { REFERRAL_NEW_PERCENT, REFERRAL_REWARD_PERCENT } from "@/lib/constants";
+import { INTAKE_LABEL, REFERRAL_NEW_PERCENT, REFERRAL_REWARD_PERCENT, RETURN_LABEL } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +35,8 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       <div className="flex justify-between"><span>Due</span><span>{fmtDate(order.dueAt)}{order.express ? " (EXPRESS)" : ""}</span></div>
       <div className="flex justify-between"><span>Customer</span><span>{order.customer.name}</span></div>
       <div className="flex justify-between"><span>Phone</span><span>{order.customer.phone}</span></div>
+      <div className="flex justify-between"><span>In / Back</span><span>{INTAKE_LABEL[order.intake]} / {RETURN_LABEL[order.returnMode]}</span></div>
+      {order.address && (order.intake === "PICKUP" || order.returnMode === "DELIVERY") && <div>Address: {order.address}</div>}
       <hr className="my-3 border-dashed border-black" />
       {order.items.map((i) => (
         <div key={i.id} className="mb-1">

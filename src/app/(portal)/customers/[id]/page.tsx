@@ -63,7 +63,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                     <tr key={o.id}>
                       <td><Link className="font-medium text-brand-700 hover:underline" href={`/orders/${o.id}`}>{orderCode(o.number)}</Link></td>
                       <td>{fmtDate(o.receivedAt)}</td>
-                      <td><StatusBadge status={o.status} /></td>
+                      <td><StatusBadge status={o.status} order={o} /></td>
                       <td className="text-right">{money(o.total, currency)}</td>
                       <td className={`text-right ${oDue > 0.009 ? "text-rose-700" : "text-slate-400"}`}>{money(oDue, currency)}</td>
                     </tr>

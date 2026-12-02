@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { fmtDate, money, orderCode } from "@/lib/format";
 import { lastNPeriods, monthlySummary, receivables, serviceBreakdown } from "@/lib/analytics";
-import { PAYMENT_METHODS } from "@/lib/constants";
+import { OPEN_STATUSES, PAYMENT_METHODS, UNFINISHED_STATUSES } from "@/lib/constants";
 import { GroupedBarChart, HBars } from "@/components/Charts";
 import { PageHeader, Stat, StatusBadge } from "@/components/ui";
 
@@ -20,9 +20,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
   const [statusCounts, dueToday, late, lowStock, recent, todayOrders] = await Promise.all([
-    prisma.order.groupBy({ by: ["status"], _count: true, where: { status: { in: ["RECEIVED", "PROCESSING", "READY"] } } }),
-    prisma.order.count({ where: { status: { in: ["RECEIVED", "PROCESSING"] }, dueAt: { gte: today, lt: tomorrow } } }),
-    prisma.order.count({ where: { status: { in: ["RECEIVED", "PROCESSING"] }, dueAt: { lt: today } } }),
+    prisma.order.groupBy({ by: ["status"], _count: true, where: { status: { in: OPEN_STATUSES } } }),
+    prisma.order.count({ where: { status: { in: UNFINISHED_STATUSES }, dueAt: { gte: today, lt: tomorrow } } }),
+    prisma.order.count({ where: { status: { in: UNFINISHED_STATUSES }, dueAt: { lt: today } } }),
     prisma.inventoryItem.findMany({ where: {}, select: { name: true, quantity: true, reorderLevel: true, unit: true } }).then((x) => x.filter((i) => i.quantity <= i.reorderLevel)),
     prisma.order.findMany({ orderBy: { receivedAt: "desc" }, take: 8, include: { customer: { select: { name: true } } } }),
     prisma.order.count({ where: { receivedAt: { gte: today, lt: tomorrow }, status: { not: "CANCELLED" } } }),
@@ -62,10 +62,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         actions={<><Link href="/orders/new" className="btn-primary">+ New order</Link><Link href="/customers/new" className="btn-secondary">+ Customer</Link></>} />
       {denied && <p className="mb-4 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-800">That page is only available to admins.</p>}
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-7">
         <Stat label="New orders today" value={String(todayOrders)} />
+        <Stat label="Pickups to do" value={String(c("PICKUP_SCHEDULED"))} tone={c("PICKUP_SCHEDULED") ? "warn" : "default"} href="/orders?status=PICKUP_SCHEDULED" />
         <Stat label="In process" value={String(c("RECEIVED") + c("PROCESSING"))} href="/orders?status=OPEN" />
-        <Stat label="Ready for pickup" value={String(c("READY"))} tone="good" href="/orders?status=READY" />
+        <Stat label="Ready" value={String(c("READY"))} tone="good" href="/orders?status=READY" />
+        <Stat label="Out for delivery" value={String(c("OUT_FOR_DELIVERY"))} href="/orders?status=OUT_FOR_DELIVERY" />
         <Stat label="Due today" value={String(dueToday)} tone={dueToday ? "warn" : "default"} />
         <Stat label="Overdue" value={String(late)} tone={late ? "bad" : "default"} href="/orders?status=OPEN" />
       </div>
@@ -106,7 +108,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               {recent.map((o) => (
                 <tr key={o.id}>
                   <td><Link href={`/orders/${o.id}`} className="font-medium text-brand-700 hover:underline">{orderCode(o.number)}</Link></td>
-                  <td>{o.customer.name}</td><td>{fmtDate(o.receivedAt)}</td><td><StatusBadge status={o.status} /></td>
+                  <td>{o.customer.name}</td><td>{fmtDate(o.receivedAt)}</td><td><StatusBadge status={o.status} order={o} /></td>
                   <td className="text-right">{money(o.total, currency)}</td>
                 </tr>
               ))}

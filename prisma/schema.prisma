@@ -86,7 +86,8 @@ model Service {
   orderItems OrderItem[]
 }
 
-/// status: RECEIVED | PROCESSING | READY | DELIVERED | CANCELLED
+/// status: PICKUP_SCHEDULED | RECEIVED | PROCESSING | READY | OUT_FOR_DELIVERY | DELIVERED | CANCELLED
+/// (which of these an order goes through depends on intake + returnMode, see orderFlow in src/lib/constants.ts)
 model Order {
   id          String      @id @default(cuid())
   number      Int         @unique
@@ -94,6 +95,14 @@ model Order {
   customer    Customer    @relation(fields: [customerId], references: [id])
   status      String      @default("RECEIVED")
   express     Boolean     @default(false)
+  /// How clothes come in: WALK_IN (customer drops off at the shop) | PICKUP (we collect from home)
+  intake      String      @default("WALK_IN")
+  /// How clothes go back: COLLECT (customer collects at the shop) | DELIVERY (we deliver home)
+  returnMode  String      @default("COLLECT")
+  /// Address for home pickup / delivery
+  address     String?
+  /// When the home pickup is scheduled
+  pickupAt    DateTime?
   receivedAt  DateTime    @default(now())
   dueAt       DateTime?
   deliveredAt DateTime?
