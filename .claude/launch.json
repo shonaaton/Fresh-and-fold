@@ -1,6 +1,17 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "fresh-and-fold", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 }
+    { "name": "fresh-and-fold", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },
+    {
+      "name": "smoke-no-db",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["next", "start", "-p", "3100"],
+      "port": 3100,
+      "env": {
+        "DATABASE_URL": "postgresql://smoke:smoke@127.0.0.1:1/none",
+        "DIRECT_URL": "postgresql://smoke:smoke@127.0.0.1:1/none",
+        "AUTH_SECRET": "local-smoke-test-secret-not-used-anywhere-else-000"
+      }
+    }
   ]
 }
