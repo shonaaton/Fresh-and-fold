@@ -8,6 +8,11 @@ export async function middleware(req: NextRequest) {
   const user = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
 
   if (pathname === "/login") {
+    if (req.nextUrl.searchParams.has("expired")) {
+      const res = NextResponse.next();
+      res.cookies.delete(SESSION_COOKIE);
+      return res;
+    }
     return user ? NextResponse.redirect(new URL("/", req.url)) : NextResponse.next();
   }
   if (!user) {

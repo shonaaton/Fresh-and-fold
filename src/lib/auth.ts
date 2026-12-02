@@ -17,7 +17,9 @@ export const getUser = cache(async (): Promise<SessionUser | null> => {
 
 export async function requireUser() {
   const user = await getUser();
-  if (!user) redirect("/login");
+  // "expired" tells the middleware to drop a cookie that is validly signed but whose
+  // user no longer exists or was disabled (otherwise /login and / would redirect forever).
+  if (!user) redirect("/login?expired=1");
   return user;
 }
 
