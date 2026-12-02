@@ -3,7 +3,7 @@
 
 generator client {
   provider      = "prisma-client-js"
-  // "native" for local/build machine, "rhel-openssl-3.0.x" for Netlify's serverless functions
+  // "native" for local/build machine, "rhel-openssl-3.0.x" for Vercel's serverless functions
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 

@@ -44,21 +44,30 @@ under Settings.
 Optional: `npm run db:demo` fills the database with ~6 months of sample customers, orders,
 expenses and payroll so you can explore the dashboard. Don't run it on the real database.
 
-## Hosting on Netlify
+## Hosting on Vercel
 
-The app uses **Postgres on [Neon](https://neon.tech)** (free tier) because Netlify runs it as
-serverless functions, which can't keep a local database file.
+The app uses **Postgres on [Neon](https://neon.tech)** (free tier) because Vercel runs it as
+serverless functions, which can't keep a local database file. No config file is needed:
+Vercel detects Next.js automatically.
 
 1. **Neon:** create a project, open **Connect**, copy the *pooled* string into `DATABASE_URL`
    and the *direct* one (toggle "Connection pooling" off) into `DIRECT_URL` in `.env`.
 2. **Create tables + admin login:** `npm run setup`
 3. **GitHub:** push this folder to a new (private) repository.
-4. **Netlify:** Add new site -> Import an existing project -> GitHub -> pick the repo.
-   Build settings come from `netlify.toml`. Under **Environment variables** add
-   `DATABASE_URL`, `DIRECT_URL` and `AUTH_SECRET` (same values as your `.env`), then deploy.
-5. Sign in on the Netlify URL and change the admin password under Settings.
+4. **Vercel:** sign in at [vercel.com](https://vercel.com) with GitHub -> **Add New -> Project**
+   -> import the repo. Leave the build settings as detected. Under **Environment Variables** add
+   `DATABASE_URL`, `DIRECT_URL` and `AUTH_SECRET` (same values as your `.env`), then **Deploy**.
+5. Open the `*.vercel.app` URL, sign in and change the admin password under Settings.
 
-Every `git push` redeploys automatically. Neon keeps daily backups / point-in-time restore.
+Every push to `main` redeploys automatically (other branches get preview URLs).
+Neon keeps daily backups / point-in-time restore.
+
+If you change an environment variable later, redeploy (Deployments -> ... -> Redeploy) for it
+to take effect.
+
+> Vercel's free **Hobby** plan is for non-commercial use. For a live business, upgrade to Pro,
+> or host on [Render](https://render.com) instead (free web service; build
+> `npm install && npm run build`, start `npm start`, same env vars; sleeps when idle).
 
 Notes: the login-attempt limiter is in memory, so on serverless it is best-effort only.
 `npm run db:demo` loads sample data. Never run it against the live database.
