@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireAdmin, requireUser } from "@/lib/auth";
 import { optStr, str } from "@/lib/form";
+import { ensureReferralCode } from "@/lib/referral";
 
 export type CustomerState = { error?: string; saved?: boolean };
 
@@ -24,6 +25,7 @@ export async function createCustomer(_: CustomerState, fd: FormData): Promise<Cu
   if (!data.name || !data.phone) return { error: "Name and phone are required." };
   if (await prisma.customer.findUnique({ where: { phone: data.phone } })) return { error: "A customer with this phone number already exists." };
   const c = await prisma.customer.create({ data });
+  await ensureReferralCode(c.id);
   revalidatePath("/customers");
   redirect(fd.get("returnTo") === "order" ? `/orders/new?customer=${c.id}` : `/customers/${c.id}`);
 }

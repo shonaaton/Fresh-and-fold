@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { fmtDate, money } from "@/lib/format";
 import { Empty, PageHeader } from "@/components/ui";
+import { REFERRAL_REWARD_PERCENT } from "@/lib/constants";
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
@@ -10,7 +11,10 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const customers = await prisma.customer.findMany({
     where: q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { phone: { contains: q } }, { email: { contains: q, mode: "insensitive" } }] } : undefined,
     orderBy: { name: "asc" },
-    include: { orders: { where: { status: { not: "CANCELLED" } }, select: { total: true, receivedAt: true, payments: { select: { amount: true } } } } },
+    include: {
+      orders: { where: { status: { not: "CANCELLED" } }, select: { total: true, receivedAt: true, payments: { select: { amount: true } } } },
+      _count: { select: { referralRewards: { where: { status: "AVAILABLE" } } } },
+    },
     take: 300,
   });
 
@@ -34,7 +38,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                 const due = Math.max(0, spent - paid);
                 return (
                   <tr key={c.id}>
-                    <td><Link href={`/customers/${c.id}`} className="font-medium text-brand-700 hover:underline">{c.name}</Link></td>
+                    <td><Link href={`/customers/${c.id}`} className="font-medium text-brand-700 hover:underline">{c.name}</Link>
+                      {c._count.referralRewards > 0 && <span className="badge ml-2 bg-emerald-100 text-emerald-800" title="Referral discount available">🎁 {REFERRAL_REWARD_PERCENT}% off</span>}</td>
                     <td data-label="Phone"><a href={`tel:${c.phone}`} className="hover:underline">{c.phone}</a></td>
                     <td data-label="Orders" className="text-right">{c.orders.length}</td>
                     <td data-label="Total spent" className="text-right">{money(spent, currency)}</td>
