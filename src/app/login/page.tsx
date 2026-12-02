@@ -1,7 +1,16 @@
-import { getSettings } from "@/lib/settings";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { JsonLd, PublicFooterLinks } from "@/components/PublicShell";
+import { getPublicInfo, SITE_DESCRIPTION } from "@/lib/site";
 import LoginForm from "./LoginForm";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Staff sign in",
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/login" },
+};
 
 const HIGHLIGHTS = [
   { icon: "🧾", title: "Orders & receipts", text: "Take in, track and hand back every load." },
@@ -11,12 +20,12 @@ const HIGHLIGHTS = [
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
-  const businessName = await getSettings()
-    .then((s) => s.businessName || "Fresh & Fold Laundry")
-    .catch(() => "Fresh & Fold Laundry");
+  const info = await getPublicInfo();
+  const businessName = info.name;
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-slate-50 lg:flex-row">
+      <JsonLd info={info} />
       {/* Mobile header — mirrors the portal's mobile top bar */}
       <div className="flex items-center justify-center border-b border-gold-300/50 bg-cream px-4 py-2 lg:hidden">
         <img src="/logo-wide-sm.jpg" alt={businessName} className="h-12 w-auto" />
@@ -61,6 +70,23 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <LoginForm next={next ?? "/"} />
           </div>
           <p className="mt-4 text-center text-xs text-slate-500">Trouble signing in? Ask an admin to reset your password.</p>
+
+          <section className="mt-10 border-t border-slate-200 pt-6 text-sm text-slate-600">
+            <h2 className="font-serif text-lg font-semibold text-brand-800">Looking for {businessName}?</h2>
+            <p className="mt-2">
+              This is the staff portal. {businessName} offers wash &amp; fold, wash &amp; iron, steam ironing and dry
+              cleaning, with walk-in drop-off or home pickup and delivery.{" "}
+              <Link href="/about" className="font-medium text-brand-700 underline">
+                Learn more
+              </Link>{" "}
+              or{" "}
+              <Link href="/contact" className="font-medium text-brand-700 underline">
+                contact us
+              </Link>
+              .
+            </p>
+            <PublicFooterLinks className="mt-4 text-xs text-slate-500" />
+          </section>
         </div>
       </main>
     </div>
