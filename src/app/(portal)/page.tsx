@@ -83,16 +83,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <div className="card lg:col-span-2">
               <h2 className="mb-3 font-semibold">Last 6 months</h2>
               <GroupedBarChart currency={currency} labels={finance.months.map((m) => m.label)} series={[
-                { name: "Collected", color: "#1d8fe0", values: finance.months.map((m) => m.collected) },
-                { name: "Expenses + salaries", color: "#fb7185", values: finance.months.map((m) => m.expenses + m.salaries) },
-                { name: "Profit", color: "#10b981", values: finance.months.map((m) => m.profit) },
+                { name: "Collected", color: "#2e6a48", values: finance.months.map((m) => m.collected) },
+                { name: "Expenses + salaries", color: "#c2655a", values: finance.months.map((m) => m.expenses + m.salaries) },
+                { name: "Profit", color: "#c49a45", values: finance.months.map((m) => m.profit) },
               ]} />
             </div>
             <div className="card">
               <h2 className="mb-3 font-semibold">Top services this month</h2>
               <HBars currency={currency} rows={finance.services.map((s) => ({ name: s.name, value: s.amount }))} />
               <h2 className="mb-3 mt-6 font-semibold">Payment methods this month</h2>
-              <HBars currency={currency} color="#8b5cf6" rows={finance.methods.filter((m) => m.value > 0)} />
+              <HBars currency={currency} color="#a67f32" rows={finance.methods.filter((m) => m.value > 0)} />
             </div>
           </div>
         </>

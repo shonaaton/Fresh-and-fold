@@ -29,11 +29,11 @@ export default async function ServicesPage() {
       <div className="card overflow-x-auto p-0">
         {isAdmin ? (
           <div className="divide-y divide-slate-100">
-            <div className="grid grid-cols-[2fr_1fr_1fr_60px_80px] gap-3 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <div className="grid min-w-[620px] grid-cols-[2fr_1fr_1fr_60px_80px] gap-3 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <span>Service</span><span>Unit</span><span>Price</span><span>Active</span><span></span>
             </div>
             {services.map((s) => (
-              <form key={s.id} action={updateService.bind(null, s.id)} className={`grid grid-cols-[2fr_1fr_1fr_60px_80px] items-center gap-3 px-4 py-2 ${s.active ? "" : "opacity-60"}`}>
+              <form key={s.id} action={updateService.bind(null, s.id)} className={`grid min-w-[620px] grid-cols-[2fr_1fr_1fr_60px_80px] items-center gap-3 px-4 py-2 ${s.active ? "" : "opacity-60"}`}>
                 <input name="name" defaultValue={s.name} className="input" />
                 <select name="unit" defaultValue={s.unit} className="input">{SERVICE_UNITS.map((u) => <option key={u}>{u}</option>)}</select>
                 <input name="price" type="number" min="0" step="0.01" defaultValue={s.price} className="input" />

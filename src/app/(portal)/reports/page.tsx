@@ -49,9 +49,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <div className="card mb-6">
         <h2 className="mb-3 font-semibold">Revenue vs costs</h2>
         <GroupedBarChart currency={currency} labels={months.map((m) => m.label)} series={[
-          { name: "Collected", color: "#1d8fe0", values: months.map((m) => m.collected) },
-          { name: "Expenses + salaries", color: "#fb7185", values: months.map((m) => m.expenses + m.salaries) },
-          { name: "Profit", color: "#10b981", values: months.map((m) => m.profit) },
+          { name: "Collected", color: "#2e6a48", values: months.map((m) => m.collected) },
+          { name: "Expenses + salaries", color: "#c2655a", values: months.map((m) => m.expenses + m.salaries) },
+          { name: "Profit", color: "#c49a45", values: months.map((m) => m.profit) },
         ]} />
       </div>
 
@@ -82,7 +82,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <div className="card"><h2 className="mb-3 font-semibold">Revenue by service</h2>
           <HBars currency={currency} rows={services.map((s) => ({ name: s.name, value: s.amount, hint: `× ${s.quantity}` }))} /></div>
         <div className="card"><h2 className="mb-3 font-semibold">Top customers</h2>
-          <HBars currency={currency} color="#8b5cf6" rows={customers.map((c) => ({ name: c.name, value: c.total, hint: `${c.orders} orders` }))} /></div>
+          <HBars currency={currency} color="#a67f32" rows={customers.map((c) => ({ name: c.name, value: c.total, hint: `${c.orders} orders` }))} /></div>
       </div>
       <p className="mt-4 text-xs text-slate-500">Profit is on a cash basis: payments collected minus expenses and salaries paid in each month. &quot;Billed&quot; is the value of orders received.</p>
     </>

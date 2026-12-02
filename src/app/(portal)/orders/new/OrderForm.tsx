@@ -84,12 +84,12 @@ export default function OrderForm({ customers, services, currency, taxRate, defa
                 <span>Description</span><span>Qty</span><span>Unit price</span><span className="text-right">Amount</span><span />
               </div>
               {lines.map((l) => (
-                <div key={l.key} className="grid grid-cols-[minmax(0,1fr)_64px_84px_76px_20px] items-center gap-2">
-                  <input value={l.description} onChange={(e) => update(l.key, { description: e.target.value })} className="input" placeholder="Item description" required />
+                <div key={l.key} className="grid grid-cols-[64px_minmax(0,1fr)_auto_28px] items-center gap-2 rounded-lg border border-slate-200 p-2 sm:grid-cols-[minmax(0,1fr)_64px_84px_76px_20px] sm:rounded-none sm:border-0 sm:p-0">
+                  <input value={l.description} onChange={(e) => update(l.key, { description: e.target.value })} className="input col-span-4 sm:col-span-1" placeholder="Item description" required />
                   <input value={l.quantity} onChange={(e) => update(l.key, { quantity: e.target.value })} type="number" min="0.01" step="0.01" className="input" />
                   <input value={l.unitPrice} onChange={(e) => update(l.key, { unitPrice: e.target.value })} type="number" min="0" step="0.01" className="input" />
-                  <span className="text-right text-sm font-medium">{fmt((Number(l.quantity) || 0) * (Number(l.unitPrice) || 0), currency)}</span>
-                  <button type="button" onClick={() => setLines(lines.filter((x) => x.key !== l.key))} className="text-lg text-slate-400 hover:text-rose-600" aria-label="Remove">×</button>
+                  <span className="min-w-16 text-right text-sm font-medium">{fmt((Number(l.quantity) || 0) * (Number(l.unitPrice) || 0), currency)}</span>
+                  <button type="button" onClick={() => setLines(lines.filter((x) => x.key !== l.key))} className="h-8 text-xl text-slate-400 hover:text-rose-600" aria-label="Remove">×</button>
                 </div>
               ))}
             </div>
