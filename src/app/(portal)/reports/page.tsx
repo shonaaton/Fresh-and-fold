@@ -31,13 +31,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader title="Reports" subtitle={`${periodLabel(from)} – ${periodLabel(to)}`}
         actions={<form className="flex flex-wrap items-center gap-2">
-          <input type="month" name="from" defaultValue={from} className="input" /><span className="text-slate-400">to</span>
-          <input type="month" name="to" defaultValue={to} className="input" />
+          <input type="month" name="from" defaultValue={from} className="input min-w-0 flex-1" /><span className="text-slate-400">to</span>
+          <input type="month" name="to" defaultValue={to} className="input min-w-0 flex-1" />
           <button className="btn-secondary">Apply</button>
           <Link href={`/reports/export?from=${from}&to=${to}`} className="btn-secondary" prefetch={false}>⬇ CSV</Link>
         </form>} />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-6">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6">
         <Stat label="Orders" value={t.orders.toLocaleString("en-IN")} />
         <Stat label="Billed" value={money(t.billed, currency)} />
         <Stat label="Collected" value={money(t.collected, currency)} tone="good" />
@@ -56,24 +56,24 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       </div>
 
       <div className="card mb-6 overflow-x-auto p-0">
-        <table className="table">
+        <table className="table table-stack">
           <thead><tr><th>Month</th><th className="text-right">Orders</th><th className="text-right">Avg order</th><th className="text-right">Billed</th><th className="text-right">Collected</th><th className="text-right">Expenses</th><th className="text-right">Salaries</th><th className="text-right">Net profit</th></tr></thead>
           <tbody>
             {months.map((m) => (
               <tr key={m.period}>
-                <td>{periodLabel(m.period)}</td><td className="text-right">{m.orders}</td>
-                <td className="text-right">{money(m.orders ? m.billed / m.orders : 0, currency)}</td>
-                <td className="text-right">{money(m.billed, currency)}</td><td className="text-right">{money(m.collected, currency)}</td>
-                <td className="text-right">{money(m.expenses, currency)}</td><td className="text-right">{money(m.salaries, currency)}</td>
-                <td className={`text-right font-medium ${m.profit >= 0 ? "text-emerald-700" : "text-rose-700"}`}>{money(m.profit, currency)}</td>
+                <td className="font-semibold text-brand-800">{periodLabel(m.period)}</td><td data-label="Orders" className="text-right">{m.orders}</td>
+                <td data-label="Avg order" className="text-right">{money(m.orders ? m.billed / m.orders : 0, currency)}</td>
+                <td data-label="Billed" className="text-right">{money(m.billed, currency)}</td><td data-label="Collected" className="text-right">{money(m.collected, currency)}</td>
+                <td data-label="Expenses" className="text-right">{money(m.expenses, currency)}</td><td data-label="Salaries" className="text-right">{money(m.salaries, currency)}</td>
+                <td data-label="Net profit" className={`text-right font-medium ${m.profit >= 0 ? "text-emerald-700" : "text-rose-700"}`}>{money(m.profit, currency)}</td>
               </tr>
             ))}
           </tbody>
           <tfoot className="font-semibold">
-            <tr><td className="px-3 py-2">Total</td><td className="px-3 py-2 text-right">{t.orders}</td><td className="px-3 py-2 text-right">{money(t.orders ? t.billed / t.orders : 0, currency)}</td>
-              <td className="px-3 py-2 text-right">{money(t.billed, currency)}</td><td className="px-3 py-2 text-right">{money(t.collected, currency)}</td>
-              <td className="px-3 py-2 text-right">{money(t.expenses, currency)}</td><td className="px-3 py-2 text-right">{money(t.salaries, currency)}</td>
-              <td className="px-3 py-2 text-right">{money(t.profit, currency)}</td></tr>
+            <tr className="max-sm:bg-gold-100/40"><td className="px-3 py-2 text-brand-800">Total</td><td data-label="Orders" className="px-3 py-2 text-right">{t.orders}</td><td data-label="Avg order" className="px-3 py-2 text-right">{money(t.orders ? t.billed / t.orders : 0, currency)}</td>
+              <td data-label="Billed" className="px-3 py-2 text-right">{money(t.billed, currency)}</td><td data-label="Collected" className="px-3 py-2 text-right">{money(t.collected, currency)}</td>
+              <td data-label="Expenses" className="px-3 py-2 text-right">{money(t.expenses, currency)}</td><td data-label="Salaries" className="px-3 py-2 text-right">{money(t.salaries, currency)}</td>
+              <td data-label="Net profit" className="px-3 py-2 text-right">{money(t.profit, currency)}</td></tr>
           </tfoot>
         </table>
       </div>

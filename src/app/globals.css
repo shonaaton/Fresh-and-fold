@@ -58,6 +58,38 @@
 /* Smooth momentum scrolling for wide tables on phones. */
 .overflow-x-auto { -webkit-overflow-scrolling: touch; }
 
+/*
+ * Mobile-first tables: below 640px every row becomes a small card.
+ * Cells with data-label show "LABEL ........ value"; cells without one
+ * (titles, inline forms) take the full width.
+ */
+@media (max-width: 639px) {
+  .table-stack thead { display: none; }
+  .table-stack, .table-stack tbody, .table-stack tfoot, .table-stack tr, .table-stack td { display: block; width: 100%; }
+  .table-stack tr { padding: 0.75rem 1rem; border-bottom: 1px solid var(--color-slate-200); }
+  .table-stack tbody tr:hover { background: transparent; }
+  .table-stack td { border: 0 !important; padding: 0.2rem 0 !important; text-align: right; display: flow-root; }
+  .table-stack td[data-label]::before {
+    content: attr(data-label);
+    float: left;
+    margin-right: 1rem;
+    padding-top: 0.1rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-slate-500);
+  }
+  .table-stack td:not([data-label]) { text-align: left; }
+  .table-stack td:empty { display: none; }
+  .table-stack tfoot tr { padding-top: 0.25rem; padding-bottom: 0.25rem; border: 0; }
+  /* "Subtotal ..... ₹120" style footer rows */
+  .table-stack tfoot tr:has(td[colspan]) { display: flex; justify-content: space-between; gap: 1rem; }
+  .table-stack tfoot tr:has(td[colspan]) td { width: auto; }
+  .card.p-0 > .table-stack tr:last-child { border-bottom: 0; }
+  .card:not(.p-0) > .table-stack tr { padding-left: 0; padding-right: 0; }
+}
+
 @media print {
   .no-print { display: none !important; }
   body { background: white !important; }

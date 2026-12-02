@@ -29,16 +29,16 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       <PageHeader title={customer.name} subtitle={`Customer since ${fmtDate(customer.createdAt)} · ${customer.phone}`}
         actions={<Link href={`/orders/new?customer=${customer.id}`} className="btn-primary">+ New order</Link>} />
       {error === "has-orders" && <p className="mb-4 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-800">This customer has orders, so they can&apos;t be deleted.</p>}
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <Stat label="Orders" value={String(active.length)} />
         <Stat label="Total spent" value={money(spent, currency)} />
-        <Stat label="Balance due" value={money(due, currency)} tone={due > 0.009 ? "bad" : "default"} />
+        <div className="col-span-2 sm:col-span-1"><Stat label="Balance due" value={money(due, currency)} tone={due > 0.009 ? "bad" : "default"} /></div>
       </div>
       <div className="grid gap-6 lg:grid-cols-5">
-        <div className="card overflow-x-auto lg:col-span-3">
-          <h2 className="mb-3 font-semibold">Order history</h2>
-          {customer.orders.length === 0 ? <Empty>No orders yet.</Empty> : (
-            <table className="table">
+        <div className="card overflow-x-auto p-0 lg:col-span-3">
+          <h2 className="px-4 pb-1 pt-4 font-semibold sm:px-5">Order history</h2>
+          {customer.orders.length === 0 ? <div className="p-4"><Empty>No orders yet.</Empty></div> : (
+            <table className="table table-stack">
               <thead><tr><th>Order</th><th>Date</th><th>Status</th><th className="text-right">Total</th><th className="text-right">Due</th></tr></thead>
               <tbody>
                 {customer.orders.map((o) => {
@@ -46,10 +46,10 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                   return (
                     <tr key={o.id}>
                       <td><Link className="font-medium text-brand-700 hover:underline" href={`/orders/${o.id}`}>{orderCode(o.number)}</Link></td>
-                      <td>{fmtDate(o.receivedAt)}</td>
-                      <td><StatusBadge status={o.status} /></td>
-                      <td className="text-right">{money(o.total, currency)}</td>
-                      <td className={`text-right ${oDue > 0.009 ? "text-rose-700" : "text-slate-400"}`}>{money(oDue, currency)}</td>
+                      <td data-label="Date">{fmtDate(o.receivedAt)}</td>
+                      <td data-label="Status"><StatusBadge status={o.status} /></td>
+                      <td data-label="Total" className="text-right">{money(o.total, currency)}</td>
+                      <td data-label="Due" className={`text-right ${oDue > 0.009 ? "text-rose-700" : "text-slate-400"}`}>{money(oDue, currency)}</td>
                     </tr>
                   );
                 })}

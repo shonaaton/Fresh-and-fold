@@ -28,29 +28,29 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title="Payments received" subtitle={periodLabel(period)}
-        actions={<form className="flex gap-2">
-          <input type="month" name="month" defaultValue={period} className="input" />
-          <select name="method" defaultValue={method ?? ""} className="input"><option value="">All methods</option>{PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}</select>
+        actions={<form className="flex flex-wrap gap-2">
+          <input type="month" name="month" defaultValue={period} className="input min-w-0 flex-1" />
+          <select name="method" defaultValue={method ?? ""} className="input min-w-0 flex-1"><option value="">All methods</option>{PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}</select>
           <button className="btn-secondary">Go</button>
         </form>} />
-      <div className="mb-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
         <Stat label="Collected" value={money(total, currency)} tone="good" />
         {byMethod.map(({ m, amt }) => <Stat key={m} label={m} value={money(amt, currency)} />)}
         <Stat label="Outstanding (all time)" value={money(receivable, currency)} tone="bad" href="/orders?status=ALL&unpaid=1" />
       </div>
       <div className="card overflow-x-auto p-0">
         {payments.length === 0 ? <div className="p-5"><Empty>No payments in this period.</Empty></div> : (
-          <table className="table">
+          <table className="table table-stack">
             <thead><tr><th>Date</th><th>Order</th><th>Customer</th><th>Method</th><th>Reference</th><th className="text-right">Amount</th></tr></thead>
             <tbody>
               {payments.map((p) => (
                 <tr key={p.id}>
-                  <td>{fmtDateTime(p.paidAt)}</td>
-                  <td><Link href={`/orders/${p.order.id}`} className="text-brand-700 hover:underline">{orderCode(p.order.number)}</Link></td>
-                  <td>{p.order.customer.name}</td>
-                  <td><span className="badge bg-slate-100">{p.method}</span></td>
-                  <td className="text-slate-500">{p.reference}</td>
-                  <td className="text-right font-medium">{money(p.amount, currency)}</td>
+                  <td data-label="Date">{fmtDateTime(p.paidAt)}</td>
+                  <td data-label="Order"><Link href={`/orders/${p.order.id}`} className="text-brand-700 hover:underline">{orderCode(p.order.number)}</Link></td>
+                  <td data-label="Customer">{p.order.customer.name}</td>
+                  <td data-label="Method"><span className="badge bg-slate-100">{p.method}</span></td>
+                  <td data-label="Reference" className="text-slate-500">{p.reference}</td>
+                  <td data-label="Amount" className="text-right font-medium">{money(p.amount, currency)}</td>
                 </tr>
               ))}
             </tbody>

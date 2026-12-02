@@ -19,12 +19,12 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       <PageHeader title="Customers" subtitle={`${customers.length} customer${customers.length === 1 ? "" : "s"}${q ? ` matching "${q}"` : ""}`}
         actions={<Link href="/customers/new" className="btn-primary">+ New customer</Link>} />
       <form className="mb-4 flex gap-2">
-        <input name="q" defaultValue={q} placeholder="Search by name, phone or email" className="input max-w-sm" />
+        <input name="q" defaultValue={q} type="search" placeholder="Search by name, phone or email" className="input min-w-0 flex-1 sm:max-w-sm sm:flex-none" />
         <button className="btn-secondary">Search</button>
       </form>
       <div className="card overflow-x-auto p-0">
         {customers.length === 0 ? <div className="p-5"><Empty>No customers found.</Empty></div> : (
-          <table className="table">
+          <table className="table table-stack">
             <thead><tr><th>Name</th><th>Phone</th><th className="text-right">Orders</th><th className="text-right">Total spent</th><th className="text-right">Balance due</th><th>Last visit</th></tr></thead>
             <tbody>
               {customers.map((c) => {
@@ -35,11 +35,11 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                 return (
                   <tr key={c.id}>
                     <td><Link href={`/customers/${c.id}`} className="font-medium text-brand-700 hover:underline">{c.name}</Link></td>
-                    <td>{c.phone}</td>
-                    <td className="text-right">{c.orders.length}</td>
-                    <td className="text-right">{money(spent, currency)}</td>
-                    <td className={`text-right ${due > 0.009 ? "font-medium text-rose-700" : "text-slate-400"}`}>{money(due, currency)}</td>
-                    <td>{fmtDate(last)}</td>
+                    <td data-label="Phone"><a href={`tel:${c.phone}`} className="hover:underline">{c.phone}</a></td>
+                    <td data-label="Orders" className="text-right">{c.orders.length}</td>
+                    <td data-label="Total spent" className="text-right">{money(spent, currency)}</td>
+                    <td data-label="Balance due" className={`text-right ${due > 0.009 ? "font-medium text-rose-700" : "text-slate-400"}`}>{money(due, currency)}</td>
+                    <td data-label="Last visit">{fmtDate(last)}</td>
                   </tr>
                 );
               })}

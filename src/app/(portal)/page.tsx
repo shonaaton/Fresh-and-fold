@@ -62,22 +62,22 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         actions={<><Link href="/orders/new" className="btn-primary">+ New order</Link><Link href="/customers/new" className="btn-secondary">+ Customer</Link></>} />
       {denied && <p className="mb-4 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-800">That page is only available to admins.</p>}
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         <Stat label="New orders today" value={String(todayOrders)} />
         <Stat label="In process" value={String(c("RECEIVED") + c("PROCESSING"))} href="/orders?status=OPEN" />
         <Stat label="Ready for pickup" value={String(c("READY"))} tone="good" href="/orders?status=READY" />
         <Stat label="Due today" value={String(dueToday)} tone={dueToday ? "warn" : "default"} />
-        <Stat label="Overdue" value={String(late)} tone={late ? "bad" : "default"} href="/orders?status=OPEN" />
+        <div className="col-span-2 lg:col-span-1"><Stat label="Overdue" value={String(late)} tone={late ? "bad" : "default"} href="/orders?status=OPEN" /></div>
       </div>
 
       {finance && thisMonth && (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
+          <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
             <Stat label="Collected today" value={money(finance.todayCollected, currency)} tone="good" />
             <Stat label="Collected this month" value={money(thisMonth.collected, currency)} hint={growth === null ? undefined : `${growth >= 0 ? "▲" : "▼"} ${Math.abs(growth).toFixed(0)}% vs last month`} href="/payments" />
             <Stat label="Expenses + salaries" value={money(thisMonth.expenses + thisMonth.salaries, currency)} href="/expenses" />
             <Stat label="Net profit (month)" value={money(thisMonth.profit, currency)} tone={thisMonth.profit >= 0 ? "good" : "bad"} href="/reports" />
-            <Stat label="Unpaid balances" value={money(finance.outstanding, currency)} tone={finance.outstanding ? "bad" : "default"} href="/orders?status=ALL&unpaid=1" />
+            <div className="col-span-2 lg:col-span-1"><Stat label="Unpaid balances" value={money(finance.outstanding, currency)} tone={finance.outstanding ? "bad" : "default"} href="/orders?status=ALL&unpaid=1" /></div>
           </div>
           <div className="mb-6 grid gap-6 lg:grid-cols-3">
             <div className="card lg:col-span-2">
@@ -99,15 +99,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="card overflow-x-auto lg:col-span-2">
-          <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">Recent orders</h2><Link href="/orders?status=ALL" className="text-sm text-brand-700 hover:underline">View all →</Link></div>
-          <table className="table">
+        <div className="card overflow-x-auto p-0 lg:col-span-2">
+          <div className="flex items-center justify-between px-4 pb-1 pt-4 sm:px-5"><h2 className="font-semibold">Recent orders</h2><Link href="/orders?status=ALL" className="text-sm text-brand-700 hover:underline">View all →</Link></div>
+          <table className="table table-stack">
             <tbody>
               {recent.map((o) => (
                 <tr key={o.id}>
                   <td><Link href={`/orders/${o.id}`} className="font-medium text-brand-700 hover:underline">{orderCode(o.number)}</Link></td>
-                  <td>{o.customer.name}</td><td>{fmtDate(o.receivedAt)}</td><td><StatusBadge status={o.status} /></td>
-                  <td className="text-right">{money(o.total, currency)}</td>
+                  <td data-label="Customer">{o.customer.name}</td><td data-label="Received">{fmtDate(o.receivedAt)}</td><td data-label="Status"><StatusBadge status={o.status} /></td>
+                  <td data-label="Total" className="text-right">{money(o.total, currency)}</td>
                 </tr>
               ))}
             </tbody>

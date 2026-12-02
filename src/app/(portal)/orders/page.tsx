@@ -35,23 +35,23 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title="Orders" actions={<Link href="/orders/new" className="btn-primary">+ New order</Link>} />
-      <div className="mb-4 flex flex-wrap gap-1.5">
+      <div className="-mx-3 mb-4 flex gap-1.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
         {TABS.map((t) => (
           <Link key={t} href={`/orders?status=${t}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-            className={`rounded-full px-3 py-1 text-sm ${status === t ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>
+            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm ${status === t ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>
             {t === "OPEN" ? "Open" : t === "ALL" ? "All" : STATUS_LABEL[t]} <span className="opacity-70">{tabCount(t)}</span>
           </Link>
         ))}
       </div>
       <form className="mb-4 flex flex-wrap items-center gap-2">
         <input type="hidden" name="status" value={status} />
-        <input name="q" defaultValue={q} placeholder="Order no., customer name or phone" className="input max-w-sm" />
+        <input name="q" defaultValue={q} type="search" placeholder="Order no., customer name or phone" className="input w-full sm:max-w-sm" />
         <label className="flex items-center gap-1.5 text-sm text-slate-600"><input type="checkbox" name="unpaid" value="1" defaultChecked={!!unpaid} /> Unpaid only</label>
         <button className="btn-secondary">Filter</button>
       </form>
       <div className="card overflow-x-auto p-0">
         {rows.length === 0 ? <div className="p-5"><Empty>No orders here.</Empty></div> : (
-          <table className="table">
+          <table className="table table-stack">
             <thead><tr><th>Order</th><th>Customer</th><th>Received</th><th>Due</th><th>Status</th><th className="text-right">Total</th><th className="text-right">Balance</th></tr></thead>
             <tbody>
               {rows.map((o) => {
@@ -62,12 +62,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       <Link href={`/orders/${o.id}`} className="font-medium text-brand-700 hover:underline">{orderCode(o.number)}</Link>
                       {o.express && <span className="badge ml-1.5 bg-fuchsia-100 text-fuchsia-800">Express</span>}
                     </td>
-                    <td>{o.customer.name}<div className="text-xs text-slate-500">{o.customer.phone}</div></td>
-                    <td>{fmtDate(o.receivedAt)}</td>
-                    <td className={late ? "font-medium text-rose-700" : ""}>{fmtDate(o.dueAt)}{late && " · late"}</td>
-                    <td><StatusBadge status={o.status} /></td>
-                    <td className="text-right">{money(o.total, currency)}</td>
-                    <td className={`text-right ${o.due > 0.009 ? "font-medium text-rose-700" : "text-emerald-700"}`}>{o.due > 0.009 ? money(o.due, currency) : "Paid"}</td>
+                    <td data-label="Customer">{o.customer.name}<div className="text-xs text-slate-500">{o.customer.phone}</div></td>
+                    <td data-label="Received">{fmtDate(o.receivedAt)}</td>
+                    <td data-label="Due" className={late ? "font-medium text-rose-700" : ""}>{fmtDate(o.dueAt)}{late && " · late"}</td>
+                    <td data-label="Status"><StatusBadge status={o.status} /></td>
+                    <td data-label="Total" className="text-right">{money(o.total, currency)}</td>
+                    <td data-label="Balance" className={`text-right ${o.due > 0.009 ? "font-medium text-rose-700" : "text-emerald-700"}`}>{o.due > 0.009 ? money(o.due, currency) : "Paid"}</td>
                   </tr>
                 );
               })}
