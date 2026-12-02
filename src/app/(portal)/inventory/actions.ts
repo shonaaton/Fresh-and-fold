@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin, requireUser } from "@/lib/auth";
-import { num, str } from "@/lib/form";
-import { round2 } from "@/lib/format";
+import { num, paise, str } from "@/lib/form";
+import { lineAmount, round2 } from "@/lib/format";
 
 export async function createItem(fd: FormData) {
   await requireAdmin();
@@ -18,7 +18,7 @@ export async function createItem(fd: FormData) {
       unit: str(fd, "unit") || "pcs",
       quantity,
       reorderLevel: Math.max(0, num(fd, "reorderLevel")),
-      unitCost: Math.max(0, num(fd, "unitCost")),
+      unitCost: Math.max(0, paise(fd, "unitCost")),
       movements: quantity > 0 ? { create: [{ change: quantity, reason: "Opening stock" }] } : undefined,
     },
   });
@@ -33,7 +33,7 @@ export async function updateItem(id: string, fd: FormData) {
   if (clash && clash.id !== id) return;
   await prisma.inventoryItem.update({
     where: { id },
-    data: { name, category: str(fd, "category") || "Supplies", unit: str(fd, "unit") || "pcs", reorderLevel: Math.max(0, num(fd, "reorderLevel")), unitCost: Math.max(0, num(fd, "unitCost")) },
+    data: { name, category: str(fd, "category") || "Supplies", unit: str(fd, "unit") || "pcs", reorderLevel: Math.max(0, num(fd, "reorderLevel")), unitCost: Math.max(0, paise(fd, "unitCost")) },
   });
   revalidatePath("/inventory");
 }
@@ -54,7 +54,7 @@ export async function adjustStock(id: string, fd: FormData) {
     prisma.inventoryItem.update({ where: { id }, data: { quantity: Math.max(0, round2(item.quantity + change)) } }),
     prisma.inventoryMovement.create({ data: { itemId: id, change, reason } }),
     ...(asExpense && item.unitCost > 0
-      ? [prisma.expense.create({ data: { category: "Supplies", description: `${item.name} × ${qty} ${item.unit}`, amount: round2(qty * item.unitCost) } })]
+      ? [prisma.expense.create({ data: { category: "Supplies", description: `${item.name} × ${qty} ${item.unit}`, amount: lineAmount(qty, item.unitCost) } })]
       : []),
   ]);
   revalidatePath("/inventory");

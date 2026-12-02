@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
-import { currentPeriod, fmtDate, money, periodLabel, toDateInput } from "@/lib/format";
+import { currentPeriod, fmtDate, money, periodLabel, rupees, toDateInput } from "@/lib/format";
 import { PageHeader, Stat } from "@/components/ui";
 import SubmitButton from "@/components/SubmitButton";
 import { createStaff, deletePayroll, generatePayroll, undoPayroll, updatePayroll, updateStaff } from "./actions";
@@ -57,9 +57,9 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
             ) : (
               <form key={p.id} action={updatePayroll.bind(null, p.id)} className="grid grid-cols-3 items-end gap-2 border-b border-slate-100 py-3 text-sm lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_1.4fr] lg:items-center lg:py-2">
                 <span className="col-span-3 font-medium lg:col-span-1">{p.staff.name}<span className="block text-xs font-normal text-slate-500">{p.staff.position}</span></span>
-                <label><span className="label lg:hidden">Base</span><input name="baseSalary" type="number" inputMode="decimal" step="0.01" min="0" defaultValue={p.baseSalary} className="input" /></label>
-                <label><span className="label lg:hidden">Bonus</span><input name="bonus" type="number" inputMode="decimal" step="0.01" min="0" defaultValue={p.bonus} className="input" /></label>
-                <label><span className="label lg:hidden">Deductions</span><input name="deductions" type="number" inputMode="decimal" step="0.01" min="0" defaultValue={p.deductions} className="input" /></label>
+                <label><span className="label lg:hidden">Base</span><input name="baseSalary" type="number" inputMode="decimal" step="0.01" min="0" defaultValue={rupees(p.baseSalary)} className="input" /></label>
+                <label><span className="label lg:hidden">Bonus</span><input name="bonus" type="number" inputMode="decimal" step="0.01" min="0" defaultValue={rupees(p.bonus)} className="input" /></label>
+                <label><span className="label lg:hidden">Deductions</span><input name="deductions" type="number" inputMode="decimal" step="0.01" min="0" defaultValue={rupees(p.deductions)} className="input" /></label>
                 <span className="col-span-3 flex justify-between font-semibold lg:col-span-1 lg:block"><span className="text-slate-500 lg:hidden">Net pay</span>{money(p.netPay, currency)}</span>
                 <span className="col-span-3 flex gap-2 lg:col-span-1 lg:gap-1">
                   <button name="intent" value="save" className="btn-secondary flex-1 lg:btn-sm lg:flex-none">Save</button>
@@ -93,7 +93,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                     <input name="name" defaultValue={s.name} className="input col-span-2 sm:col-span-1" />
                     <input name="position" defaultValue={s.position} className="input" />
                     <input name="phone" defaultValue={s.phone ?? ""} className="input" />
-                    <input name="salary" type="number" step="0.01" defaultValue={s.salary} className="input" />
+                    <input name="salary" type="number" step="0.01" defaultValue={rupees(s.salary)} className="input" />
                     <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="active" defaultChecked={s.active} /> Active</label>
                     <div className="col-span-2 flex gap-2 sm:col-span-1 sm:gap-1"><SubmitButton className="btn-primary flex-1 sm:btn-sm">Save</SubmitButton><a href={`/staff?month=${period}`} className="btn-secondary flex-1 sm:btn-sm">Close</a></div>
                   </form>

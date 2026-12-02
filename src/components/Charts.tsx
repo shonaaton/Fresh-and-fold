@@ -1,4 +1,4 @@
-// Lightweight server-rendered SVG charts (no client JS).
+// Lightweight server-rendered SVG charts (no client JS). All values are money in paise.
 
 type Series = { name: string; color: string; values: number[] };
 
@@ -31,7 +31,7 @@ export function GroupedBarChart({ labels, series, currency = "" }: { labels: str
         {ticks.map((t) => (
           <g key={t}>
             <line x1={padL} x2={W} y1={y(t)} y2={y(t)} stroke="#e6decc" strokeDasharray={t ? "3 3" : undefined} />
-            <text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize="10" fill="#7a725f">{currency}{short(t)}</text>
+            <text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize="10" fill="#7a725f">{currency}{short(t / 100)}</text>
           </g>
         ))}
         {labels.map((l, i) => {
@@ -40,7 +40,7 @@ export function GroupedBarChart({ labels, series, currency = "" }: { labels: str
             <g key={l}>
               {series.map((s, j) => (
                 <rect key={s.name} x={gx + j * barW} y={y(s.values[i])} width={barW - 2} height={H - padB - y(s.values[i])} fill={s.color} rx="2">
-                  <title>{`${s.name} · ${l}: ${currency}${Math.round(s.values[i]).toLocaleString("en-IN")}`}</title>
+                  <title>{`${s.name} · ${l}: ${currency}${Math.round(s.values[i] / 100).toLocaleString("en-IN")}`}</title>
                 </rect>
               ))}
               <text x={padL + i * groupW + groupW / 2} y={H - 8} textAnchor="middle" fontSize="10" fill="#7a725f">{l}</text>
@@ -61,7 +61,7 @@ export function HBars({ rows, currency = "", color = "#2e6a48" }: { rows: { name
         <div key={r.name}>
           <div className="mb-1 flex justify-between gap-2 text-sm">
             <span className="truncate">{r.name}{r.hint && <span className="ml-1 text-xs text-slate-500">{r.hint}</span>}</span>
-            <span className="font-medium whitespace-nowrap">{currency}{Math.round(r.value).toLocaleString("en-IN")}</span>
+            <span className="font-medium whitespace-nowrap">{currency}{Math.round(r.value / 100).toLocaleString("en-IN")}</span>
           </div>
           <div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: color }} /></div>
         </div>

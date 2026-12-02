@@ -51,7 +51,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <Stat label="Orders" value={String(active.length)} />
         <Stat label="Total spent" value={money(spent, currency)} />
-        <div className="col-span-2 sm:col-span-1"><Stat label="Balance due" value={money(due, currency)} tone={due > 0.009 ? "bad" : "default"} /></div>
+        <div className="col-span-2 sm:col-span-1"><Stat label="Balance due" value={money(due, currency)} tone={due > 0 ? "bad" : "default"} /></div>
       </div>
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="card overflow-x-auto p-0 lg:col-span-3">
@@ -68,7 +68,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                       <td data-label="Date">{fmtDate(o.receivedAt)}</td>
                       <td data-label="Status"><StatusBadge status={o.status} order={o} /></td>
                       <td data-label="Total" className="text-right">{money(o.total, currency)}</td>
-                      <td data-label="Due" className={`text-right ${oDue > 0.009 ? "text-rose-700" : "text-slate-400"}`}>{money(oDue, currency)}</td>
+                      <td data-label="Due" className={`text-right ${oDue > 0 ? "text-rose-700" : "text-slate-400"}`}>{money(oDue, currency)}</td>
                     </tr>
                   );
                 })}

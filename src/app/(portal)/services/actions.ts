@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { num, str } from "@/lib/form";
+import { paise, str } from "@/lib/form";
 import { SERVICE_UNITS } from "@/lib/constants";
 
 function unit(fd: FormData) {
@@ -14,7 +14,7 @@ function unit(fd: FormData) {
 export async function createService(fd: FormData) {
   await requireAdmin();
   const name = str(fd, "name");
-  const price = num(fd, "price", -1);
+  const price = paise(fd, "price", -1);
   if (!name || price < 0) return;
   if (await prisma.service.findUnique({ where: { name } })) return;
   await prisma.service.create({ data: { name, unit: unit(fd), price } });
@@ -24,7 +24,7 @@ export async function createService(fd: FormData) {
 export async function updateService(id: string, fd: FormData) {
   await requireAdmin();
   const name = str(fd, "name");
-  const price = num(fd, "price", -1);
+  const price = paise(fd, "price", -1);
   if (!name || price < 0) return;
   const clash = await prisma.service.findUnique({ where: { name } });
   if (clash && clash.id !== id) return;

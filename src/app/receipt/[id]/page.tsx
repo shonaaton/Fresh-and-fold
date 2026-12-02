@@ -50,11 +50,11 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       <hr className="my-3 border-dashed border-black" />
       <div className="flex justify-between"><span>Subtotal</span><span>{money(order.subtotal, c)}</span></div>
       {order.referralDiscount > 0 && <div className="flex justify-between"><span>Referral discount</span><span>-{money(order.referralDiscount, c)}</span></div>}
-      {order.discount - order.referralDiscount > 0.009 && <div className="flex justify-between"><span>Discount</span><span>-{money(order.discount - order.referralDiscount, c)}</span></div>}
+      {order.discount - order.referralDiscount > 0 && <div className="flex justify-between"><span>Discount</span><span>-{money(order.discount - order.referralDiscount, c)}</span></div>}
       {order.tax > 0 && <div className="flex justify-between"><span>Tax</span><span>{money(order.tax, c)}</span></div>}
       <div className="flex justify-between text-base font-bold"><span>TOTAL</span><span>{money(order.total, c)}</span></div>
       <div className="flex justify-between"><span>Paid</span><span>{money(paid, c)}</span></div>
-      <div className="flex justify-between font-bold"><span>{due > 0.009 ? "BALANCE DUE" : "STATUS"}</span><span>{due > 0.009 ? money(due, c) : "PAID"}</span></div>
+      <div className="flex justify-between font-bold"><span>{due > 0 ? "BALANCE DUE" : "STATUS"}</span><span>{due > 0 ? money(due, c) : "PAID"}</span></div>
       {order.notes && <><hr className="my-3 border-dashed border-black" /><div>Note: {order.notes}</div></>}
       <hr className="my-3 border-dashed border-black" />
       <div className="text-center">{s.receiptNote}</div>

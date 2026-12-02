@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
-import { fmtDateTime, money } from "@/lib/format";
+import { fmtDateTime, lineAmount, money, rupees } from "@/lib/format";
 import { PageHeader, Stat } from "@/components/ui";
 import SubmitButton from "@/components/SubmitButton";
 import { adjustStock, createItem, deleteItem, updateItem } from "./actions";
@@ -16,7 +16,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   ]);
   const isAdmin = user?.role === "ADMIN";
   const low = items.filter((i) => i.quantity <= i.reorderLevel);
-  const value = items.reduce((a, i) => a + i.quantity * i.unitCost, 0);
+  const value = items.reduce((a, i) => a + lineAmount(i.quantity, i.unitCost), 0);
 
   return (
     <>
@@ -55,7 +55,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                         <label><span className="label">Category</span><input name="category" defaultValue={i.category} className="input" /></label>
                         <label><span className="label">Unit</span><input name="unit" defaultValue={i.unit} className="input" /></label>
                         <label><span className="label">Reorder at</span><input name="reorderLevel" type="number" step="0.01" defaultValue={i.reorderLevel} className="input" /></label>
-                        <label><span className="label">Unit cost</span><input name="unitCost" type="number" step="0.01" defaultValue={i.unitCost} className="input" /></label>
+                        <label><span className="label">Unit cost</span><input name="unitCost" type="number" step="0.01" defaultValue={rupees(i.unitCost)} className="input" /></label>
                         <div className="col-span-2 flex gap-2 sm:col-span-1"><SubmitButton className="btn-primary flex-1 sm:btn-sm">Save</SubmitButton><a href="/inventory" className="btn-secondary flex-1 sm:btn-sm">Close</a></div>
                       </form>
                       <form action={deleteItem.bind(null, i.id)} className="mt-2"><SubmitButton className="btn-danger btn-sm" confirm={`Delete ${i.name} and its stock history?`}>Delete item</SubmitButton></form>

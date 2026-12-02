@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
-import { money } from "@/lib/format";
+import { money, rupees } from "@/lib/format";
 import { SERVICE_UNITS } from "@/lib/constants";
 import { PageHeader } from "@/components/ui";
 import SubmitButton from "@/components/SubmitButton";
@@ -37,7 +37,7 @@ export default async function ServicesPage() {
                 className={`grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-4 sm:grid-cols-[2fr_1fr_1fr_70px_80px] sm:items-center sm:py-2 ${s.active ? "" : "bg-slate-50 opacity-70"}`}>
                 <label className="col-span-2 sm:col-span-1"><span className="label sm:hidden">Service</span><input name="name" defaultValue={s.name} className="input font-medium" /></label>
                 <label><span className="label sm:hidden">Unit</span><select name="unit" defaultValue={s.unit} className="input">{SERVICE_UNITS.map((u) => <option key={u}>{u}</option>)}</select></label>
-                <label><span className="label sm:hidden">Price ({currency})</span><input name="price" type="number" min="0" step="0.01" defaultValue={s.price} className="input" inputMode="decimal" /></label>
+                <label><span className="label sm:hidden">Price ({currency})</span><input name="price" type="number" min="0" step="0.01" defaultValue={rupees(s.price)} className="input" inputMode="decimal" /></label>
                 <label className="flex items-center gap-2 text-sm text-slate-600"><input name="active" type="checkbox" defaultChecked={s.active} className="h-5 w-5 accent-brand-700" /><span className="sm:hidden">Active</span></label>
                 <SubmitButton className="btn-secondary sm:btn-sm">Save</SubmitButton>
               </form>

@@ -3,14 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { date, num, optStr, str } from "@/lib/form";
-import { round2 } from "@/lib/format";
+import { date, optStr, paise, str } from "@/lib/form";
 
 export async function createStaff(fd: FormData) {
   await requireAdmin();
   const name = str(fd, "name");
   const position = str(fd, "position");
-  const salary = round2(num(fd, "salary"));
+  const salary = paise(fd, "salary", -1);
   if (!name || !position || salary < 0) return;
   await prisma.staff.create({ data: { name, position, salary, phone: optStr(fd, "phone"), joinedAt: date(fd, "joinedAt") ?? new Date() } });
   revalidatePath("/staff");
@@ -23,7 +22,7 @@ export async function updateStaff(id: string, fd: FormData) {
   if (!name || !position) return;
   await prisma.staff.update({
     where: { id },
-    data: { name, position, salary: Math.max(0, round2(num(fd, "salary"))), phone: optStr(fd, "phone"), active: fd.get("active") === "on" },
+    data: { name, position, salary: Math.max(0, paise(fd, "salary")), phone: optStr(fd, "phone"), active: fd.get("active") === "on" },
   });
   revalidatePath("/staff");
 }
@@ -43,10 +42,11 @@ export async function updatePayroll(id: string, fd: FormData) {
   await requireAdmin();
   const rec = await prisma.payrollRecord.findUnique({ where: { id } });
   if (!rec || rec.status === "PAID") return;
-  const baseSalary = Math.max(0, round2(num(fd, "baseSalary")));
-  const bonus = Math.max(0, round2(num(fd, "bonus")));
-  const deductions = Math.max(0, round2(num(fd, "deductions")));
-  const netPay = Math.max(0, round2(baseSalary + bonus - deductions));
+  // Whole paise.
+  const baseSalary = Math.max(0, paise(fd, "baseSalary"));
+  const bonus = Math.max(0, paise(fd, "bonus"));
+  const deductions = Math.max(0, paise(fd, "deductions"));
+  const netPay = Math.max(0, baseSalary + bonus - deductions);
   const markPaid = fd.get("intent") === "pay";
   await prisma.payrollRecord.update({
     where: { id },

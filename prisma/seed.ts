@@ -10,6 +10,9 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 const demo = process.argv.includes("--demo");
 
+/** Money is stored in whole paise; the lists below are written in rupees for readability. */
+const P = (rupees: number) => Math.round(rupees * 100);
+
 const services = [
   { name: "Wash & Fold", unit: "kg", price: 80 },
   { name: "Wash & Iron", unit: "kg", price: 120 },
@@ -48,10 +51,10 @@ async function main() {
   await prisma.setting.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
 
   for (const s of services) {
-    await prisma.service.upsert({ where: { name: s.name }, update: {}, create: s });
+    await prisma.service.upsert({ where: { name: s.name }, update: {}, create: { ...s, price: P(s.price) } });
   }
   for (const i of inventory) {
-    await prisma.inventoryItem.upsert({ where: { name: i.name }, update: {}, create: i });
+    await prisma.inventoryItem.upsert({ where: { name: i.name }, update: {}, create: { ...i, unitCost: P(i.unitCost) } });
   }
 
   if (demo) await seedDemo();
@@ -91,7 +94,7 @@ async function seedDemo() {
       const picks = [svc[(day + k) % svc.length], svc[(day * 3 + k) % svc.length]];
       const items = picks.map((s, i) => {
         const quantity = s.unit === "kg" ? 2 + ((day + i) % 5) : 1 + ((day + k + i) % 4);
-        return { serviceId: s.id, description: s.name, quantity, unitPrice: s.price, amount: quantity * s.price };
+        return { serviceId: s.id, description: s.name, quantity, unitPrice: s.price, amount: Math.round(quantity * s.price) };
       });
       const subtotal = items.reduce((a, b) => a + b.amount, 0);
       const receivedAt = daysAgo(day, 9 + k * 2);
@@ -117,9 +120,9 @@ async function seedDemo() {
   }
 
   const staff = await Promise.all([
-    prisma.staff.create({ data: { name: "Ramesh Kumar", phone: "9831000001", position: "Washer", salary: 14000, joinedAt: daysAgo(400) } }),
-    prisma.staff.create({ data: { name: "Sunita Devi", phone: "9831000002", position: "Ironing", salary: 12000, joinedAt: daysAgo(300) } }),
-    prisma.staff.create({ data: { name: "Amit Paul", phone: "9831000003", position: "Delivery", salary: 11000, joinedAt: daysAgo(200) } }),
+    prisma.staff.create({ data: { name: "Ramesh Kumar", phone: "9831000001", position: "Washer", salary: P(14000), joinedAt: daysAgo(400) } }),
+    prisma.staff.create({ data: { name: "Sunita Devi", phone: "9831000002", position: "Ironing", salary: P(12000), joinedAt: daysAgo(300) } }),
+    prisma.staff.create({ data: { name: "Amit Paul", phone: "9831000003", position: "Delivery", salary: P(11000), joinedAt: daysAgo(200) } }),
   ]);
 
   for (let m = 5; m >= 0; m--) {
@@ -130,10 +133,10 @@ async function seedDemo() {
     const at = (day: number) => new Date(d.getFullYear(), d.getMonth(), day, 12);
     await prisma.expense.createMany({
       data: [
-        { date: at(1), category: "Rent", description: "Shop rent", amount: 18000, method: "BANK" },
-        { date: at(5), category: "Utilities", description: "Electricity bill", amount: 6500 + m * 300, method: "UPI" },
-        { date: at(6), category: "Utilities", description: "Water bill", amount: 1200, method: "UPI" },
-        { date: at(10), category: "Supplies", description: "Detergent & softener restock", amount: 4200, method: "CASH" },
+        { date: at(1), category: "Rent", description: "Shop rent", amount: P(18000), method: "BANK" },
+        { date: at(5), category: "Utilities", description: "Electricity bill", amount: P(6500 + m * 300), method: "UPI" },
+        { date: at(6), category: "Utilities", description: "Water bill", amount: P(1200), method: "UPI" },
+        { date: at(10), category: "Supplies", description: "Detergent & softener restock", amount: P(4200), method: "CASH" },
       ].filter((e) => e.date <= new Date()),
     });
     if (m > 0) {

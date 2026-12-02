@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 
 export type RepeatOrder = {
   number: number;
+  /** unitPrice in whole paise */
   items: { serviceId: string | null; description: string; quantity: number; unitPrice: number }[];
   intake: string;
   returnMode: string;

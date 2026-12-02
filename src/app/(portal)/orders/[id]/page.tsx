@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
-import { fmtDate, fmtDateTime, money, orderCode, toDateInput } from "@/lib/format";
+import { fmtDate, fmtDateTime, money, orderCode, rupees, toDateInput } from "@/lib/format";
 import { INTAKE_LABEL, PAYMENT_METHODS, RETURN_LABEL, actionLabel, nextStatus, orderFlow, statusLabel } from "@/lib/constants";
 import { PageHeader, StatusBadge } from "@/components/ui";
 import LocalDateTimeInput from "@/components/LocalDateTimeInput";
@@ -93,7 +93,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </div>
           </>
         )}
-        {(order.status === "READY" || order.status === "OUT_FOR_DELIVERY") && due > 0.009 && <p className="mt-3 text-sm text-amber-700">⚠ Collect {money(due, currency)} before handing over.</p>}
+        {(order.status === "READY" || order.status === "OUT_FOR_DELIVERY") && due > 0 && <p className="mt-3 text-sm text-amber-700">⚠ Collect {money(due, currency)} before handing over.</p>}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -110,7 +110,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <tfoot className="text-sm">
                 <tr><td colSpan={3} className="px-3 py-1.5 text-right text-slate-500">Subtotal</td><td className="px-3 py-1.5 text-right">{money(order.subtotal, currency)}</td></tr>
                 {order.referralDiscount > 0 && <tr><td colSpan={3} className="px-3 py-1.5 text-right text-emerald-700">Referral discount{order.referralCode ? ` (code ${order.referralCode})` : ""}</td><td className="px-3 py-1.5 text-right text-emerald-700">−{money(order.referralDiscount, currency)}</td></tr>}
-                {order.discount - order.referralDiscount > 0.009 && <tr><td colSpan={3} className="px-3 py-1.5 text-right text-slate-500">Discount</td><td className="px-3 py-1.5 text-right">−{money(order.discount - order.referralDiscount, currency)}</td></tr>}
+                {order.discount - order.referralDiscount > 0 && <tr><td colSpan={3} className="px-3 py-1.5 text-right text-slate-500">Discount</td><td className="px-3 py-1.5 text-right">−{money(order.discount - order.referralDiscount, currency)}</td></tr>}
                 {order.tax > 0 && <tr><td colSpan={3} className="px-3 py-1.5 text-right text-slate-500">Tax</td><td className="px-3 py-1.5 text-right">{money(order.tax, currency)}</td></tr>}
                 <tr className="text-base font-semibold"><td colSpan={3} className="px-3 py-2 text-right">Total</td><td className="px-3 py-2 text-right">{money(order.total, currency)}</td></tr>
               </tfoot>
@@ -133,10 +133,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               </table>
             )}
             <div className="mb-3 flex flex-wrap justify-between gap-2 text-sm"><span>Paid {money(paid, currency)} of {money(order.total, currency)}</span>
-              <span className={due > 0.009 ? "font-semibold text-rose-700" : "font-semibold text-emerald-700"}>{due > 0.009 ? `Due ${money(due, currency)}` : "Fully paid ✓"}</span></div>
-            {due > 0.009 && !cancelled && (
+              <span className={due > 0 ? "font-semibold text-rose-700" : "font-semibold text-emerald-700"}>{due > 0 ? `Due ${money(due, currency)}` : "Fully paid ✓"}</span></div>
+            {due > 0 && !cancelled && (
               <form action={addPayment.bind(null, order.id)} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[1fr_120px_1fr_auto]">
-                <input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" max={due} defaultValue={Math.round(due * 100) / 100} className="input" required />
+                <input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" max={rupees(due)} defaultValue={rupees(due)} className="input" required />
                 <select name="method" className="input">{PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}</select>
                 <input name="reference" placeholder="Ref / UPI txn id (optional)" className="input" />
                 <SubmitButton>Record payment</SubmitButton>

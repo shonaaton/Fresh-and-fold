@@ -5,17 +5,20 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import { checkReferralCode, createOrder, lastOrderFor, searchCustomers, type OrderState } from "../actions";
 import type { PickCustomer as Customer } from "@/lib/customer-pick";
 import type { RepeatOrder } from "@/lib/repeat";
-import { orderCode } from "@/lib/format";
+import { lineAmount, money, orderCode, orderTotals, parsePaise, percentOf, rupees } from "@/lib/format";
 import LocalDateTimeInput from "@/components/LocalDateTimeInput";
 import { INTAKE_LABEL, PAYMENT_METHODS, REFERRAL_NEW_PERCENT, REFERRAL_REWARD_PERCENT, RETURN_LABEL } from "@/lib/constants";
 
 type Service = { id: string; name: string; unit: string; price: number };
+/** quantity and unitPrice are what the person typed (unitPrice in rupees); amounts are worked out in paise. */
 type Line = { key: number; serviceId: string | null; description: string; quantity: string; unitPrice: string };
 
-const fmt = (n: number, c: string) => `${c}${(Math.round(n * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+/** Rupees typed into a box -> paise (0 while the box is blank or half-typed). */
+const typedPaise = (s: string) => { const v = parsePaise(s); return Number.isFinite(v) ? v : 0; };
+const lineTotal = (l: Line) => lineAmount(Number(l.quantity) || 0, typedPaise(l.unitPrice));
 
 const toLines = (r: RepeatOrder | null | undefined): Line[] =>
-  (r?.items ?? []).map((i, n) => ({ key: n + 1, serviceId: i.serviceId, description: i.description, quantity: String(i.quantity), unitPrice: String(i.unitPrice) }));
+  (r?.items ?? []).map((i, n) => ({ key: n + 1, serviceId: i.serviceId, description: i.description, quantity: String(i.quantity), unitPrice: String(rupees(i.unitPrice)) }));
 
 export default function OrderForm({ initialCustomer, recent, services, currency, taxRate, defaultDue, repeat }: {
   initialCustomer: Customer | null; recent: Customer[]; services: Service[]; currency: string; taxRate: number; defaultDue: string; repeat?: RepeatOrder | null;
@@ -77,7 +80,7 @@ export default function OrderForm({ initialCustomer, recent, services, currency,
   const addService = (id: string) => {
     const s = services.find((x) => x.id === id);
     if (!s) return;
-    setLines([...lines, { key: nextKey, serviceId: s.id, description: s.name, quantity: "1", unitPrice: String(s.price) }]);
+    setLines([...lines, { key: nextKey, serviceId: s.id, description: s.name, quantity: "1", unitPrice: String(rupees(s.price)) }]);
     setNextKey(nextKey + 1);
   };
   const addCustom = () => {
@@ -103,14 +106,11 @@ export default function OrderForm({ initialCustomer, recent, services, currency,
   };
   const update = (key: number, patch: Partial<Line>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
-  const subtotal = lines.reduce((a, l) => a + (Number(l.quantity) || 0) * (Number(l.unitPrice) || 0), 0);
+  // Same paise arithmetic as createOrder() on the server, so the preview matches what gets saved.
   const refPercent = (codeValid ? REFERRAL_NEW_PERCENT : 0) + (rewardOn ? REFERRAL_REWARD_PERCENT : 0);
-  const refDisc = Math.round(subtotal * refPercent) / 100;
-  const disc = Math.min(refDisc + Math.max(0, Number(discount) || 0), subtotal);
-  const tax = ((subtotal - disc) * taxRate) / 100;
-  const total = subtotal - disc + tax;
+  const { subtotal, tax, total } = orderTotals({ lineAmounts: lines.map(lineTotal), referralPercent: refPercent, manualDiscount: typedPaise(discount), taxRate });
 
-  const payload = JSON.stringify(lines.map((l) => ({ serviceId: l.serviceId, description: l.description, quantity: Number(l.quantity), unitPrice: Number(l.unitPrice) })));
+  const payload = JSON.stringify(lines.map((l) => ({ serviceId: l.serviceId, description: l.description, quantity: Number(l.quantity), unitPrice: typedPaise(l.unitPrice) })));
 
   return (
     <form action={action} className="grid gap-6 lg:grid-cols-3">
@@ -179,7 +179,7 @@ export default function OrderForm({ initialCustomer, recent, services, currency,
           <div className="mb-4 flex flex-wrap gap-2">
             {services.map((s) => (
               <button type="button" key={s.id} onClick={() => addService(s.id)} className="rounded-full border border-brand-100 bg-brand-50 px-3 py-1 text-xs text-brand-700 hover:bg-brand-100">
-                + {s.name} <span className="text-brand-700/60">({fmt(s.price, currency)}/{s.unit})</span>
+                + {s.name} <span className="text-brand-700/60">({money(s.price, currency)}/{s.unit})</span>
               </button>
             ))}
             <button type="button" onClick={addCustom} className="rounded-full border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50">+ Custom item</button>
@@ -196,7 +196,7 @@ export default function OrderForm({ initialCustomer, recent, services, currency,
                   <input value={l.description} onChange={(e) => update(l.key, { description: e.target.value })} className="input col-span-4 sm:col-span-1" placeholder="Item description" required />
                   <input value={l.quantity} onChange={(e) => update(l.key, { quantity: e.target.value })} type="number" min="0.01" step="0.01" className="input" />
                   <input value={l.unitPrice} onChange={(e) => update(l.key, { unitPrice: e.target.value })} type="number" min="0" step="0.01" className="input" />
-                  <span className="min-w-16 text-right text-sm font-medium">{fmt((Number(l.quantity) || 0) * (Number(l.unitPrice) || 0), currency)}</span>
+                  <span className="min-w-16 text-right text-sm font-medium">{money(lineTotal(l), currency)}</span>
                   <button type="button" onClick={() => setLines(lines.filter((x) => x.key !== l.key))} className="h-8 text-xl text-slate-400 hover:text-rose-600" aria-label="Remove">×</button>
                 </div>
               ))}
@@ -248,20 +248,20 @@ export default function OrderForm({ initialCustomer, recent, services, currency,
 
       <aside className="card h-fit space-y-3 lg:sticky lg:top-6">
         <h2 className="font-semibold">Summary</h2>
-        <div className="flex justify-between text-sm"><span>Subtotal</span><span>{fmt(subtotal, currency)}</span></div>
-        {codeValid && <div className="flex justify-between text-sm text-emerald-700"><span>Referral – new customer ({REFERRAL_NEW_PERCENT}%)</span><span>−{fmt((subtotal * REFERRAL_NEW_PERCENT) / 100, currency)}</span></div>}
-        {rewardOn && <div className="flex justify-between text-sm text-emerald-700"><span>Referral reward ({REFERRAL_REWARD_PERCENT}%)</span><span>−{fmt((subtotal * REFERRAL_REWARD_PERCENT) / 100, currency)}</span></div>}
+        <div className="flex justify-between text-sm"><span>Subtotal</span><span>{money(subtotal, currency)}</span></div>
+        {codeValid && <div className="flex justify-between text-sm text-emerald-700"><span>Referral – new customer ({REFERRAL_NEW_PERCENT}%)</span><span>−{money(percentOf(subtotal, REFERRAL_NEW_PERCENT), currency)}</span></div>}
+        {rewardOn && <div className="flex justify-between text-sm text-emerald-700"><span>Referral reward ({REFERRAL_REWARD_PERCENT}%)</span><span>−{money(percentOf(subtotal, REFERRAL_REWARD_PERCENT), currency)}</span></div>}
         <label className="flex items-center justify-between gap-3 text-sm"><span>{refPercent > 0 ? "Extra discount" : "Discount"}</span>
           <input name="discount" value={discount} onChange={(e) => setDiscount(e.target.value)} type="number" min="0" step="0.01" className="input w-28 text-right" /></label>
-        {taxRate > 0 && <div className="flex justify-between text-sm"><span>Tax ({taxRate}%)</span><span>{fmt(tax, currency)}</span></div>}
-        <div className="flex justify-between border-t border-slate-200 pt-3 text-lg font-semibold"><span>Total</span><span>{fmt(total, currency)}</span></div>
+        {taxRate > 0 && <div className="flex justify-between text-sm"><span>Tax ({taxRate}%)</span><span>{money(tax, currency)}</span></div>}
+        <div className="flex justify-between border-t border-slate-200 pt-3 text-lg font-semibold"><span>Total</span><span>{money(total, currency)}</span></div>
         <div className="space-y-2 rounded-lg bg-slate-50 p-3">
           <div className="text-xs font-medium uppercase text-slate-500">Advance / payment now</div>
           <div className="flex gap-2">
             <input name="paidNow" value={paidNow} onChange={(e) => setPaidNow(e.target.value)} type="number" min="0" step="0.01" className="input" />
             <select name="method" className="input w-28">{PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}</select>
           </div>
-          <button type="button" onClick={() => setPaidNow(String(Math.round(total * 100) / 100))} className="text-xs text-brand-700 hover:underline">Paid in full</button>
+          <button type="button" onClick={() => setPaidNow(String(rupees(total)))} className="text-xs text-brand-700 hover:underline">Paid in full</button>
         </div>
         {selected?.isNew && !!codeTyped && !codeValid && !checking && <p className="text-xs text-amber-700">Apply or clear the referral code before creating the order.</p>}
         {state.error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{state.error}</p>}

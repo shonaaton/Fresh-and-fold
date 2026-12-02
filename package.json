@@ -10,6 +10,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "setup": "prisma db push && tsx prisma/seed.ts",
     "db:demo": "tsx prisma/seed.ts --demo",
+    "test": "tsx --test src/lib/format.test.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

@@ -3,13 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { date, num, str } from "@/lib/form";
-import { round2 } from "@/lib/format";
+import { date, paise, str } from "@/lib/form";
 import { PAYMENT_METHODS } from "@/lib/constants";
 
 export async function createExpense(fd: FormData) {
   await requireAdmin();
-  const amount = round2(num(fd, "amount"));
+  const amount = paise(fd, "amount");
   const description = str(fd, "description");
   if (amount <= 0 || !description) return;
   const m = str(fd, "method");

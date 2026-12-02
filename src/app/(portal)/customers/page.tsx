@@ -53,7 +53,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                     <td data-label="Phone"><a href={`tel:${c.phone}`} className="hover:underline">{c.phone}</a></td>
                     <td data-label="Orders" className="text-right">{t?.orders ?? 0}</td>
                     <td data-label="Total spent" className="text-right">{money(spent, currency)}</td>
-                    <td data-label="Balance due" className={`text-right ${due > 0.009 ? "font-medium text-rose-700" : "text-slate-400"}`}>{money(due, currency)}</td>
+                    <td data-label="Balance due" className={`text-right ${due > 0 ? "font-medium text-rose-700" : "text-slate-400"}`}>{money(due, currency)}</td>
                     <td data-label="Last visit">{fmtDate(last)}</td>
                   </tr>
                 );

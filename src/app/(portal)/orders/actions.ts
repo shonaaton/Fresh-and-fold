@@ -6,8 +6,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdmin, requireUser } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
-import { date, num, optStr, str } from "@/lib/form";
-import { round2 } from "@/lib/format";
+import { date, optStr, paise, str } from "@/lib/form";
+import { lineAmount, orderTotals } from "@/lib/format";
 import { INTAKE_MODES, PAYMENT_METHODS, REFERRAL_NEW_PERCENT, REFERRAL_REWARD_PERCENT, RETURN_MODES, orderFlow } from "@/lib/constants";
 import { normalizeCode, validateReferralCode, type CodeCheck } from "@/lib/referral";
 import { loadLastOrder, type RepeatOrder } from "@/lib/repeat";
@@ -42,7 +42,8 @@ const ItemSchema = z.object({
   serviceId: z.string().nullable().optional(),
   description: z.string().trim().min(1).max(200),
   quantity: z.number().positive().max(100000),
-  unitPrice: z.number().min(0).max(10000000),
+  /** whole paise */
+  unitPrice: z.number().int().min(0).max(1_000_000_000),
 });
 
 function method(v: string) {
@@ -81,15 +82,15 @@ export async function createOrder(_: OrderState, fd: FormData): Promise<OrderSta
     serviceId: i.serviceId || null,
     description: i.description,
     quantity: i.quantity,
-    unitPrice: round2(i.unitPrice),
-    amount: round2(i.quantity * i.unitPrice),
+    unitPrice: i.unitPrice,
+    amount: lineAmount(i.quantity, i.unitPrice),
   }));
-  const subtotal = round2(lines.reduce((a, l) => a + l.amount, 0));
-  const manualDiscount = Math.max(0, round2(num(fd, "discount")));
+  // All amounts below are whole paise.
+  const manualDiscount = Math.max(0, paise(fd, "discount"));
   const referralCode = normalizeCode(str(fd, "referralCode"));
   const useReward = fd.get("useReward") === "on";
   const payMethod = method(str(fd, "method"));
-  const paidRequested = Math.max(0, round2(num(fd, "paidNow")));
+  const paidRequested = Math.max(0, paise(fd, "paidNow"));
   const modes = readModes(fd);
   if ((modes.intake === "PICKUP" || modes.returnMode === "DELIVERY") && !modes.address) return { error: "Enter the address for home pickup / delivery." };
 
@@ -109,10 +110,9 @@ export async function createOrder(_: OrderState, fd: FormData): Promise<OrderSta
       if (useReward && !reward) throw new OrderError("This customer has no referral reward available any more.");
 
       const referralPercent = (codeCheck ? REFERRAL_NEW_PERCENT : 0) + (reward ? reward.percent : 0);
-      const referralDiscount = round2((subtotal * referralPercent) / 100);
-      const discount = Math.min(round2(referralDiscount + manualDiscount), subtotal);
-      const tax = round2(((subtotal - discount) * settings.taxRate) / 100);
-      const total = round2(subtotal - discount + tax);
+      const { subtotal, referralDiscount, discount, tax, total } = orderTotals({
+        lineAmounts: lines.map((l) => l.amount), referralPercent, manualDiscount, taxRate: settings.taxRate,
+      });
       const paidNow = Math.min(paidRequested, total);
 
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ORDER_NUMBER_LOCK})`;
@@ -128,7 +128,7 @@ export async function createOrder(_: OrderState, fd: FormData): Promise<OrderSta
           notes: optStr(fd, "notes"),
           subtotal,
           discount,
-          referralDiscount: Math.min(referralDiscount, discount),
+          referralDiscount,
           referralCode: codeCheck ? referralCode : null,
           tax,
           total,
@@ -192,7 +192,7 @@ export async function updateStatus(id: string, fd: FormData) {
 
 export async function addPayment(id: string, fd: FormData) {
   await requireUser();
-  const requested = round2(num(fd, "amount"));
+  const requested = paise(fd, "amount");
   const payMethod = method(str(fd, "method"));
   const reference = optStr(fd, "reference");
   await prisma.$transaction(async (tx) => {
@@ -201,7 +201,7 @@ export async function addPayment(id: string, fd: FormData) {
     if (locked.length === 0) return;
     const order = await tx.order.findUnique({ where: { id }, include: { payments: true } });
     if (!order || order.status === "CANCELLED") return;
-    const due = round2(order.total - order.payments.reduce((a, p) => a + p.amount, 0));
+    const due = order.total - order.payments.reduce((a, p) => a + p.amount, 0);
     const amount = Math.min(requested, due);
     if (amount <= 0) return;
     await tx.payment.create({ data: { orderId: id, amount, method: payMethod, reference } });

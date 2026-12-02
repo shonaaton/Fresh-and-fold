@@ -53,6 +53,9 @@ Vercel detects Next.js automatically.
 1. **Neon:** create a project, open **Connect**, copy the *pooled* string into `DATABASE_URL`
    and the *direct* one (toggle "Connection pooling" off) into `DIRECT_URL` in `.env`.
 2. **Create tables + admin login:** `npm run setup`
+
+> Money is stored in whole paise. Upgrading an existing database from the older rupee (Float) columns? Follow [docs/money-to-paise.md](docs/money-to-paise.md) instead of `db:push`.
+
 3. **GitHub:** push this folder to a new (private) repository.
 4. **Vercel:** sign in at [vercel.com](https://vercel.com) with GitHub -> **Add New -> Project**
    -> import the repo. Leave the build settings as detected. Under **Environment Variables** add

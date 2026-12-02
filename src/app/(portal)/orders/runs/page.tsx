@@ -63,7 +63,7 @@ export default async function RunsPage() {
                     </td>
                     <td data-label="Customer"><div className="font-medium">{o.customer.name}</div><a href={`tel:${o.customer.phone}`} className="text-sm text-brand-700 hover:underline print:text-black">{o.customer.phone}</a></td>
                     <td data-label="Address" className="max-w-64 whitespace-normal">{address || <span className="text-rose-700">No address</span>}</td>
-                    <td data-label="Collect" className={`text-right font-semibold ${due > 0.009 ? "text-rose-700 print:text-black" : "text-emerald-700"}`}>{due > 0.009 ? money(due, currency) : "Paid"}</td>
+                    <td data-label="Collect" className={`text-right font-semibold ${due > 0 ? "text-rose-700 print:text-black" : "text-emerald-700"}`}>{due > 0 ? money(due, currency) : "Paid"}</td>
                     <td data-label="Notes" className="max-w-56 whitespace-normal text-xs">{o.notes}</td>
                     <td data-label="Done"><span className="inline-block h-5 w-5 border border-slate-400" /></td>
                   </tr>

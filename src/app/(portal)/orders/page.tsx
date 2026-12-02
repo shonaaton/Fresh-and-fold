@@ -29,7 +29,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     const ids = await prisma.$queryRaw<{ id: string }[]>`
       SELECT o."id" FROM "Order" o
       LEFT JOIN (SELECT "orderId", SUM("amount") AS paid FROM "Payment" GROUP BY "orderId") p ON p."orderId" = o."id"
-      WHERE o."status" <> 'CANCELLED' AND o."total" - COALESCE(p."paid", 0) > 0.009`;
+      WHERE o."status" <> 'CANCELLED' AND o."total" - COALESCE(p."paid", 0) > 0`;
     where.id = { in: ids.map((r) => r.id) };
   }
 
@@ -94,7 +94,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <td data-label="Due" className={late ? "font-medium text-rose-700" : ""}>{fmtDate(o.dueAt)}{late && " · late"}</td>
                     <td data-label="Status"><StatusBadge status={o.status} order={o} /></td>
                     <td data-label="Total" className="text-right">{money(o.total, currency)}</td>
-                    <td data-label="Balance" className={`text-right ${o.due > 0.009 ? "font-medium text-rose-700" : "text-emerald-700"}`}>{o.due > 0.009 ? money(o.due, currency) : "Paid"}</td>
+                    <td data-label="Balance" className={`text-right ${o.due > 0 ? "font-medium text-rose-700" : "text-emerald-700"}`}>{o.due > 0 ? money(o.due, currency) : "Paid"}</td>
                     <td data-label="Next step" className="no-print">
                       {next && (
                         <form action={updateStatus.bind(null, o.id)}>
