@@ -16,24 +16,20 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     .catch(() => "Fresh & Fold Laundry");
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row">
+    <div className="flex min-h-[100dvh] flex-col bg-slate-50 lg:flex-row">
       {/* Mobile header — mirrors the portal's mobile top bar */}
-      <div className="flex items-center gap-2 bg-brand-900 px-4 py-3 text-white lg:hidden">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500">🧺</span>
-        <span className="font-semibold">{businessName}</span>
+      <div className="flex items-center justify-center border-b border-gold-300/50 bg-cream px-4 py-2 lg:hidden">
+        <img src="/logo-wide-sm.jpg" alt={businessName} className="h-12 w-auto" />
       </div>
 
       {/* Brand panel — same palette and logo tile as the portal sidebar */}
-      <aside className="relative hidden w-[26rem] shrink-0 flex-col justify-between overflow-hidden bg-brand-900 p-10 text-brand-100 lg:flex">
+      <aside className="relative hidden w-[26rem] shrink-0 flex-col justify-between overflow-hidden bg-brand-800 p-10 text-brand-100 lg:flex">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-600/30 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-brand-500/20 blur-3xl" />
 
-        <div className="relative flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-500 text-xl">🧺</span>
-          <div className="leading-tight">
-            <div className="text-lg font-semibold text-white">{businessName}</div>
-            <div className="text-xs text-brand-100/70">Business portal</div>
-          </div>
+        <div className="relative">
+          <img src="/logo-light.png" alt={businessName} className="w-full max-w-[220px]" />
+          <div className="mt-2 text-[10px] font-medium uppercase tracking-[0.3em] text-gold-400/80">Business portal</div>
         </div>
 
         <div className="relative">

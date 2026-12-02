@@ -46,17 +46,17 @@ export default async function SettingsPage() {
             <label><span className="label">Password</span><input name="password" type="password" required minLength={8} className="input" autoComplete="new-password" /></label>
             <label><span className="label">Role</span><select name="role" className="input"><option value="STAFF">Staff</option><option value="ADMIN">Admin</option></select></label>
           </ActionForm>
-          <div className="overflow-x-auto">
-            <table className="table">
+          <div className="-mx-4 overflow-x-auto sm:mx-0">
+            <table className="table table-stack">
               <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Created</th><th>Status</th><th>Reset password</th></tr></thead>
               <tbody>
                 {users.map((u) => (
                   <tr key={u.id}>
                     <td className="font-medium">{u.name}{u.id === me.id && <span className="ml-1 text-xs text-slate-500">(you)</span>}</td>
-                    <td>{u.email}</td>
-                    <td><span className={`badge ${u.role === "ADMIN" ? "bg-brand-100 text-brand-700" : "bg-slate-100"}`}>{u.role}</span></td>
-                    <td>{fmtDate(u.createdAt)}</td>
-                    <td>
+                    <td data-label="Email" className="break-all">{u.email}</td>
+                    <td data-label="Role"><span className={`badge ${u.role === "ADMIN" ? "bg-brand-100 text-brand-700" : "bg-slate-100"}`}>{u.role}</span></td>
+                    <td data-label="Created">{fmtDate(u.createdAt)}</td>
+                    <td data-label="Status">
                       {u.id === me.id ? <span className="badge bg-emerald-100 text-emerald-800">Active</span> : (
                         <form action={toggleUser.bind(null, u.id)}>
                           <SubmitButton className={`badge ${u.active ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>{u.active ? "Active · disable" : "Disabled · enable"}</SubmitButton>
@@ -65,8 +65,8 @@ export default async function SettingsPage() {
                     </td>
                     <td>
                       {u.id !== me.id && (
-                        <ActionForm action={resetPassword.bind(null, u.id)} submit="Set" className="flex items-center gap-2">
-                          <input name="password" type="password" minLength={8} required placeholder="New password" className="input w-40 py-1" autoComplete="new-password" />
+                        <ActionForm action={resetPassword.bind(null, u.id)} submit="Set" className="mt-1 flex items-center gap-2 sm:mt-0">
+                          <input name="password" type="password" minLength={8} required placeholder="New password" className="input min-w-0 flex-1 py-1 sm:w-40 sm:flex-none" autoComplete="new-password" />
                         </ActionForm>
                       )}
                     </td>

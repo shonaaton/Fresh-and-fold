@@ -25,34 +25,34 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title="Expenses" subtitle={periodLabel(period)}
-        actions={<form className="flex gap-2"><input type="month" name="month" defaultValue={period} className="input" /><button className="btn-secondary">Go</button></form>} />
+        actions={<form className="flex gap-2"><input type="month" name="month" defaultValue={period} className="input min-w-0 flex-1" /><button className="btn-secondary">Go</button></form>} />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <Stat label="Operating expenses" value={money(total, currency)} hint={`${expenses.length} entries`} />
         <Stat label="Salaries paid" value={money(salaries, currency)} hint="From Staff & Payroll" />
-        <Stat label="Total outflow" value={money(total + salaries, currency)} tone="bad" />
+        <div className="col-span-2 sm:col-span-1"><Stat label="Total outflow" value={money(total + salaries, currency)} tone="bad" /></div>
       </div>
 
-      <form action={createExpense} className="card mb-6 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[140px_1fr_2fr_120px_110px_auto]">
+      <form action={createExpense} className="card mb-6 grid grid-cols-2 items-end gap-3 lg:grid-cols-[140px_1fr_2fr_120px_110px_auto]">
         <label><span className="label">Date</span><input name="date" type="date" defaultValue={toDateInput(new Date())} className="input" /></label>
         <label><span className="label">Category</span><select name="category" className="input">{EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
-        <label><span className="label">Description</span><input name="description" required className="input" placeholder="e.g. Washing machine repair" /></label>
-        <label><span className="label">Amount</span><input name="amount" type="number" min="0.01" step="0.01" required className="input" /></label>
+        <label className="col-span-2 lg:col-span-1"><span className="label">Description</span><input name="description" required className="input" placeholder="e.g. Washing machine repair" /></label>
+        <label><span className="label">Amount</span><input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required className="input" /></label>
         <label><span className="label">Paid by</span><select name="method" className="input">{PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}</select></label>
-        <SubmitButton>Add expense</SubmitButton>
+        <div className="col-span-2 lg:col-span-1"><SubmitButton className="btn-primary w-full">Add expense</SubmitButton></div>
       </form>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="card overflow-x-auto p-0 lg:col-span-2">
           {expenses.length === 0 ? <div className="p-5"><Empty>No expenses recorded for this month.</Empty></div> : (
-            <table className="table">
-              <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Method</th><th className="text-right">Amount</th><th></th></tr></thead>
+            <table className="table table-stack">
+              <thead><tr><th>Description</th><th>Date</th><th>Category</th><th>Method</th><th className="text-right">Amount</th><th></th></tr></thead>
               <tbody>
                 {expenses.map((e) => (
                   <tr key={e.id}>
-                    <td>{fmtDate(e.date)}</td><td><span className="badge bg-slate-100">{e.category}</span></td><td>{e.description}</td><td>{e.method}</td>
-                    <td className="text-right font-medium">{money(e.amount, currency)}</td>
-                    <td className="w-10"><form action={deleteExpense.bind(null, e.id)}><SubmitButton className="text-slate-400 hover:text-rose-600" confirm="Delete this expense?">×</SubmitButton></form></td>
+                    <td className="font-medium">{e.description}</td><td data-label="Date">{fmtDate(e.date)}</td><td data-label="Category"><span className="badge bg-slate-100">{e.category}</span></td><td data-label="Paid by">{e.method}</td>
+                    <td data-label="Amount" className="text-right font-medium">{money(e.amount, currency)}</td>
+                    <td className="sm:w-10"><form action={deleteExpense.bind(null, e.id)} className="text-right"><SubmitButton className="text-sm text-slate-400 hover:text-rose-600" confirm="Delete this expense?"><span className="sm:hidden">Delete </span>×</SubmitButton></form></td>
                   </tr>
                 ))}
               </tbody>

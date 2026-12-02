@@ -30,8 +30,8 @@ export function GroupedBarChart({ labels, series, currency = "" }: { labels: str
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Bar chart">
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={padL} x2={W} y1={y(t)} y2={y(t)} stroke="#e2e8f0" strokeDasharray={t ? "3 3" : undefined} />
-            <text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize="10" fill="#64748b">{currency}{short(t)}</text>
+            <line x1={padL} x2={W} y1={y(t)} y2={y(t)} stroke="#e6decc" strokeDasharray={t ? "3 3" : undefined} />
+            <text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize="10" fill="#7a725f">{currency}{short(t)}</text>
           </g>
         ))}
         {labels.map((l, i) => {
@@ -43,7 +43,7 @@ export function GroupedBarChart({ labels, series, currency = "" }: { labels: str
                   <title>{`${s.name} · ${l}: ${currency}${Math.round(s.values[i]).toLocaleString("en-IN")}`}</title>
                 </rect>
               ))}
-              <text x={padL + i * groupW + groupW / 2} y={H - 8} textAnchor="middle" fontSize="10" fill="#64748b">{l}</text>
+              <text x={padL + i * groupW + groupW / 2} y={H - 8} textAnchor="middle" fontSize="10" fill="#7a725f">{l}</text>
             </g>
           );
         })}
@@ -52,7 +52,7 @@ export function GroupedBarChart({ labels, series, currency = "" }: { labels: str
   );
 }
 
-export function HBars({ rows, currency = "", color = "#1d8fe0" }: { rows: { name: string; value: number; hint?: string }[]; currency?: string; color?: string }) {
+export function HBars({ rows, currency = "", color = "#2e6a48" }: { rows: { name: string; value: number; hint?: string }[]; currency?: string; color?: string }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   if (rows.length === 0) return <p className="text-sm text-slate-500">No data yet.</p>;
   return (

@@ -11,7 +11,7 @@ export default async function PortalLayout({ children }: { children: React.React
   return (
     <div className="min-h-screen">
       <Sidebar businessName={settings.businessName} isAdmin={user.role === "ADMIN"} userName={user.name} logout={logout} />
-      <main className="p-4 sm:p-6 lg:ml-60 lg:p-8">
+      <main className="px-3 pb-24 pt-4 sm:px-6 sm:pt-6 lg:ml-60 lg:p-8">
         <div className="mx-auto max-w-7xl">{children}</div>
       </main>
     </div>

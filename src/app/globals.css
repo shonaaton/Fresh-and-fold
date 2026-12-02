@@ -1,31 +1,94 @@
 @import "tailwindcss";
 
+/* Fresh & Fold brand: forest green, antique gold, warm cream (from the logo). */
 @theme {
-  --color-brand-50: #eef8ff;
-  --color-brand-100: #d8eeff;
-  --color-brand-500: #1d8fe0;
-  --color-brand-600: #1474c0;
-  --color-brand-700: #115d9b;
-  --color-brand-900: #0b3558;
-  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --color-brand-50: #eef5f0;
+  --color-brand-100: #d6e8dc;
+  --color-brand-200: #acd0b7;
+  --color-brand-500: #2e6a48;
+  --color-brand-600: #1d4f34;
+  --color-brand-700: #163f29;
+  --color-brand-800: #11321f;
+  --color-brand-900: #0c2818;
+
+  --color-gold-100: #f6ebd3;
+  --color-gold-200: #ecd7ab;
+  --color-gold-300: #ddbf86;
+  --color-gold-400: #d0ab62;
+  --color-gold-500: #c49a45;
+  --color-gold-600: #a67f32;
+  --color-gold-700: #7f6126;
+
+  --color-cream: #fcf5e2;
+
+  /* Warm neutrals instead of cool slate, so every page picks up the cream feel. */
+  --color-slate-50: #faf6ec;
+  --color-slate-100: #f3ede0;
+  --color-slate-200: #e6decc;
+  --color-slate-300: #d4c9b2;
+  --color-slate-400: #a99f88;
+  --color-slate-500: #7a725f;
+  --color-slate-600: #5d5847;
+  --color-slate-700: #44423a;
+  --color-slate-800: #2d2e27;
+  --color-slate-900: #14281c;
+
+  --font-sans: var(--font-body), "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-serif: var(--font-display), Georgia, "Times New Roman", serif;
 }
 
-@utility card { @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm; }
+@utility card { @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5; }
 @utility btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50; }
-@utility btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
-@utility btn-secondary { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
+@utility btn-primary { @apply btn bg-brand-700 text-cream hover:bg-brand-800; }
+@utility btn-secondary { @apply btn border border-slate-300 bg-white text-slate-700 hover:border-gold-400 hover:bg-gold-100/40; }
 @utility btn-danger { @apply btn border border-rose-200 bg-white text-rose-700 hover:bg-rose-50; }
 @utility btn-sm { @apply px-2.5 py-1 text-xs; }
-@utility input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100; }
+/* 16px text on phones stops iOS from zooming into fields on focus. */
+@utility input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-200 sm:text-sm; }
 @utility label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500; }
 @utility table {
   @apply w-full text-left text-sm;
-  & th { @apply border-b border-slate-200 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500; }
+  & th { @apply border-b border-slate-200 bg-slate-50/60 px-3 py-2 text-xs font-semibold whitespace-nowrap uppercase tracking-wide text-slate-500; }
   & td { @apply border-b border-slate-100 px-3 py-2.5 align-middle; }
-  & tbody tr:hover { @apply bg-slate-50; }
+  & tbody tr:hover { @apply bg-gold-100/30; }
 }
-@utility badge { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium; }
-@utility page-title { @apply text-2xl font-semibold text-slate-900; }
+@utility badge { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap; }
+@utility page-title { @apply font-serif text-2xl font-semibold text-brand-800 sm:text-3xl; }
+
+/* Smooth momentum scrolling for wide tables on phones. */
+.overflow-x-auto { -webkit-overflow-scrolling: touch; }
+
+/*
+ * Mobile-first tables: below 640px every row becomes a small card.
+ * Cells with data-label show "LABEL ........ value"; cells without one
+ * (titles, inline forms) take the full width.
+ */
+@media (max-width: 639px) {
+  .table-stack thead { display: none; }
+  .table-stack, .table-stack tbody, .table-stack tfoot, .table-stack tr, .table-stack td { display: block; width: 100%; }
+  .table-stack tr { padding: 0.75rem 1rem; border-bottom: 1px solid var(--color-slate-200); }
+  .table-stack tbody tr:hover { background: transparent; }
+  .table-stack td { border: 0 !important; padding: 0.2rem 0 !important; text-align: right; display: flow-root; }
+  .table-stack td[data-label]::before {
+    content: attr(data-label);
+    float: left;
+    margin-right: 1rem;
+    padding-top: 0.1rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-slate-500);
+  }
+  .table-stack td:not([data-label]) { text-align: left; }
+  .table-stack td:empty { display: none; }
+  .table-stack tfoot tr { padding-top: 0.25rem; padding-bottom: 0.25rem; border: 0; }
+  /* "Subtotal ..... ₹120" style footer rows */
+  .table-stack tfoot tr:has(td[colspan]) { display: flex; justify-content: space-between; gap: 1rem; }
+  .table-stack tfoot tr:has(td[colspan]) td { width: auto; }
+  .card.p-0 > .table-stack tr:last-child { border-bottom: 0; }
+  .card:not(.p-0) > .table-stack tr { padding-left: 0; padding-right: 0; }
+}
 
 @media print {
   .no-print { display: none !important; }

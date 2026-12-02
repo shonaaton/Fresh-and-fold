@@ -86,7 +86,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               {isAdmin && order.status !== "DELIVERED" && (
                 <form action={updateStatus.bind(null, order.id)} className="ml-auto">
                   <input type="hidden" name="status" value="CANCELLED" />
-                  <SubmitButton className="btn-danger btn-sm" confirm="Cancel this order? It will be excluded from revenue.">Cancel order</SubmitButton>
+                  <SubmitButton className="btn-danger w-full sm:btn-sm sm:w-auto" confirm="Cancel this order? It will be excluded from revenue.">Cancel order</SubmitButton>
                 </form>
               )}
             </div>
@@ -99,11 +99,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div className="space-y-6 lg:col-span-2">
           <div className="card overflow-x-auto">
             <h2 className="mb-3 font-semibold">Items</h2>
-            <table className="table">
+            <table className="table table-stack">
               <thead><tr><th>Description</th><th className="text-right">Qty</th><th className="text-right">Rate</th><th className="text-right">Amount</th></tr></thead>
               <tbody>
                 {order.items.map((i) => (
-                  <tr key={i.id}><td>{i.description}</td><td className="text-right">{i.quantity}</td><td className="text-right">{money(i.unitPrice, currency)}</td><td className="text-right">{money(i.amount, currency)}</td></tr>
+                  <tr key={i.id}><td className="font-medium">{i.description}</td><td data-label="Qty" className="text-right">{i.quantity}</td><td data-label="Rate" className="text-right">{money(i.unitPrice, currency)}</td><td data-label="Amount" className="text-right">{money(i.amount, currency)}</td></tr>
                 ))}
               </tbody>
               <tfoot className="text-sm">
@@ -119,23 +119,23 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <div className="card">
             <h2 className="mb-3 font-semibold">Payments</h2>
             {order.payments.length === 0 ? <p className="mb-3 text-sm text-slate-500">No payments yet.</p> : (
-              <table className="table mb-4">
+              <table className="table table-stack mb-4">
                 <tbody>
                   {order.payments.map((p) => (
                     <tr key={p.id}>
-                      <td>{fmtDateTime(p.paidAt)}</td><td><span className="badge bg-slate-100">{p.method}</span></td><td className="text-slate-500">{p.reference}</td>
-                      <td className="text-right font-medium">{money(p.amount, currency)}</td>
-                      {isAdmin && <td className="w-10"><form action={deletePayment.bind(null, order.id, p.id)}><SubmitButton className="text-slate-400 hover:text-rose-600" confirm="Delete this payment record?">×</SubmitButton></form></td>}
+                      <td data-label="Date">{fmtDateTime(p.paidAt)}</td><td data-label="Method"><span className="badge bg-slate-100">{p.method}</span></td><td data-label="Reference" className="text-slate-500">{p.reference}</td>
+                      <td data-label="Amount" className="text-right font-medium">{money(p.amount, currency)}</td>
+                      {isAdmin && <td className="sm:w-10"><form action={deletePayment.bind(null, order.id, p.id)} className="text-right"><SubmitButton className="text-sm text-slate-400 hover:text-rose-600" confirm="Delete this payment record?"><span className="sm:hidden">Delete </span>×</SubmitButton></form></td>}
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
-            <div className="mb-3 flex justify-between text-sm"><span>Paid {money(paid, currency)} of {money(order.total, currency)}</span>
+            <div className="mb-3 flex flex-wrap justify-between gap-2 text-sm"><span>Paid {money(paid, currency)} of {money(order.total, currency)}</span>
               <span className={due > 0.009 ? "font-semibold text-rose-700" : "font-semibold text-emerald-700"}>{due > 0.009 ? `Due ${money(due, currency)}` : "Fully paid ✓"}</span></div>
             {due > 0.009 && !cancelled && (
               <form action={addPayment.bind(null, order.id)} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[1fr_120px_1fr_auto]">
-                <input name="amount" type="number" min="0.01" step="0.01" max={due} defaultValue={Math.round(due * 100) / 100} className="input" required />
+                <input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" max={due} defaultValue={Math.round(due * 100) / 100} className="input" required />
                 <select name="method" className="input">{PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}</select>
                 <input name="reference" placeholder="Ref / UPI txn id (optional)" className="input" />
                 <SubmitButton>Record payment</SubmitButton>
